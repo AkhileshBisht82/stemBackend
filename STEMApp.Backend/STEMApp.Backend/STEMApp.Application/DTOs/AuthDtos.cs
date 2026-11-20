@@ -1,0 +1,80 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+using STEMApp.Core.Enums;
+
+namespace STEMApp.Application.DTOs
+{
+    public class RegisterRequest
+    {
+        [Required, MaxLength(100)]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required, MinLength(6)]
+        public string Password { get; set; } = string.Empty;
+
+        public string? PhoneNumber { get; set; }
+        public int? Age { get; set; }
+        public UserRole Role { get; set; } = UserRole.Kid;
+        public Guid? ParentId { get; set; }
+        public string? TeacherRegistrationCode { get; set; }
+    }
+
+    public class LoginRequest
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public class VerifyEmailRequest
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required, RegularExpression("^[0-9]{6}$")]
+        public string Code { get; set; } = string.Empty;
+    }
+
+    public class ResendVerificationRequest
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
+    }
+
+    public class RegistrationResponse
+    {
+        public Guid UserId { get; set; }
+        public string Email { get; set; } = string.Empty;
+        public bool IsEmailVerified { get; set; }
+        public string Message { get; set; } = string.Empty;
+    }
+
+    public class AuthResponse
+    {
+        public Guid UserId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public UserRole Role { get; set; }
+        public string Token { get; set; } = string.Empty;
+        public DateTime ExpiresAt { get; set; }
+    }
+
+    public class UserDto
+    {
+        public Guid Id { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string? PhoneNumber { get; set; }
+        public UserRole Role { get; set; }
+        public int? Age { get; set; }
+        public string? AvatarUrl { get; set; }
+        public bool IsEmailVerified { get; set; }
+        public bool ParentalConsentGiven { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+}

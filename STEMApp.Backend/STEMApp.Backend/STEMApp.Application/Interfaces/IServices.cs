@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using STEMApp.Application.DTOs;
+
+namespace STEMApp.Application.Interfaces
+{
+    public interface IAuthService
+    {
+        Task<RegistrationResponse> RegisterAsync(RegisterRequest request);
+        Task<AuthResponse> VerifyEmailAsync(VerifyEmailRequest request);
+        Task ResendVerificationCodeAsync(ResendVerificationRequest request);
+        Task<AuthResponse> LoginAsync(LoginRequest request);
+        Task<UserDto> GetCurrentUserAsync(Guid userId);
+    }
+
+    public interface IEmailSender
+    {
+        Task SendVerificationCodeAsync(string email, string fullName, string code, DateTime expiresAt);
+    }
+
+    public interface IKitService
+    {
+        Task<IReadOnlyList<KitDto>> GetAllKitsAsync();
+        Task<KitDto?> GetKitByIdAsync(Guid id);
+        Task<UserKitDto> ActivateKitAsync(Guid userId, ActivateKitRequest request);
+        Task<IReadOnlyList<UserKitDto>> GetUserKitsAsync(Guid userId);
+    }
+
+    public interface IModelService
+    {
+        Task<IReadOnlyList<BuildingModelDto>> GetModelsByKitAsync(Guid kitId);
+        Task<BuildingModelDetailDto?> GetModelDetailAsync(Guid modelId);
+        Task<IReadOnlyList<BuildingModelDto>> GetFeaturedModelsAsync();
+    }
+
+    public interface ICourseService
+    {
+        Task<IReadOnlyList<CourseDto>> GetCoursesAsync(Guid? kitId = null);
+        Task<CourseDetailDto?> GetCourseDetailAsync(Guid courseId);
+        Task<bool> RedeemCourseAsync(Guid userId, RedeemCourseRequest request);
+        Task<IReadOnlyList<LessonDto>> GetLessonsByCourseAsync(Guid courseId);
+    }
+
+    public interface IProjectService
+    {
+        Task<ProjectDetailDto> CreateAsync(Guid userId, CreateProjectRequest request);
+        Task<ProjectDetailDto?> UpdateAsync(Guid userId, Guid projectId, UpdateProjectRequest request);
+        Task<bool> DeleteAsync(Guid userId, Guid projectId);
+        Task<ProjectDetailDto?> GetByIdAsync(Guid projectId, Guid? currentUserId = null);
+        Task<IReadOnlyList<ProjectDto>> GetUserProjectsAsync(Guid userId);
+        Task<IReadOnlyList<ProjectDto>> GetPublicProjectsAsync(int page = 1, int pageSize = 20);
+        Task<ProjectDetailDto> RemixAsync(Guid userId, Guid originalProjectId);
+    }
+
+    public interface IProgressService
+    {
+        Task<ProgressDto> UpdateProgressAsync(Guid userId, UpdateProgressRequest request);
+        Task<IReadOnlyList<ProgressDto>> GetUserProgressAsync(Guid userId);
+        Task<UserStatsDto> GetUserStatsAsync(Guid userId);
+    }
+}

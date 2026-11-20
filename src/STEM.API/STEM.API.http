@@ -1,0 +1,6 @@
+@STEM.API_HostAddress = http://localhost:5031
+
+GET {{STEM.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

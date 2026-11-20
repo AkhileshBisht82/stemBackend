@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/STEM.API/STEM.API.csproj" />
+    <Project Path="src/STEM.Application/STEM.Application.csproj" />
+    <Project Path="src/STEM.Contracts/STEM.Contracts.csproj" />
+    <Project Path="src/STEM.Domain/STEM.Domain.csproj" />
+  </Folder>
+</Solution>

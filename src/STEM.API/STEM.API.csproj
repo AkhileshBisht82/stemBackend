@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\STEM.Application\STEM.Application.csproj" />
+    <ProjectReference Include="..\STEM.Contracts\STEM.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
