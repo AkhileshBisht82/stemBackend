@@ -40,7 +40,7 @@ namespace STEMApp.API.Controllers
         }
 
         /// <summary>
-        /// Verify the email address and receive an authentication token.
+        /// Verify the email address. The response body contains the JWT access token.
         /// </summary>
         [HttpPost("verify-email")]
         [ProducesResponseType(typeof(AuthResponse), 200)]
@@ -77,7 +77,7 @@ namespace STEMApp.API.Controllers
         }
 
         /// <summary>
-        /// Login with email & password
+        /// Sign in with email and password. The response body contains the JWT access token.
         /// </summary>
         [HttpPost("login")]
         [ProducesResponseType(typeof(AuthResponse), 200)]

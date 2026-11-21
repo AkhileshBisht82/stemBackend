@@ -24,6 +24,7 @@ STEMApp.Backend/
 ## Features Included
 
 - **Auth** – Email registration, single-use OTP verification, Login / JWT / Get current user
+- **Admin** – Provision an administrator from secret configuration; list/view users, change roles, and soft-delete accounts
 - **Kits** – List kits, activate kit with code, my kits
 - **Models** – Building models by kit, step-by-step instructions, featured
 - **Courses** – Courses + lessons, redeem course code
@@ -62,6 +63,31 @@ Development startup seeds sample student, parent, and teacher accounts along wit
 | Teacher | `demo.teacher@example.com` |
 
 Use the returned JWT with **Authorize** in Swagger, then try `GET /api/dashboards/student`, `/parent`, or `/teacher` with the matching role. These fixed demo credentials are for local Development only; never use them in production.
+
+### Teacher registration
+
+Teachers can register through `POST /api/Auth/register` using their own email address and `"role": "Teacher"`. No teacher registration code is required. The account is associated with that unique email address, and the teacher must verify it using the emailed OTP (or the Development log code) before signing in. Student and parent accounts follow the same email-verification flow. Teacher email verification does not automatically connect the teacher to a school, classroom, or students.
+
+Student registration accepts either `"role": "Kid"` or `"role": "student"` (numeric `0` is also supported) and requires `schoolName` and `schoolAddress`, which are saved on the student profile. For example:
+
+```json
+{
+  "fullName": "Student Name",
+  "email": "student@example.com",
+  "password": "StudentPass123!",
+  "role": "Kid",
+  "schoolName": "Example School",
+  "schoolAddress": "10 Main Street, Example City"
+}
+```
+
+Admins can retrieve student records for a school with `GET /api/admin/users/students/by-school?schoolName=Example%20School`. The response includes each student's school name and address; this endpoint requires an Admin JWT.
+
+### Provision an administrator
+
+Public registration cannot create administrators. Configure `Admin__Email` and `Admin__Password` (at least 12 characters) as environment variables or deployment secrets; optionally set `Admin__FullName`. On startup, the API creates that verified Admin account if the email is unused. It does not reset an existing account's password or elevate an existing non-admin account. For local PowerShell testing, set these variables in the same terminal before running the API; do not put real credentials in appsettings or source control. After provisioning, sign in through `POST /api/Auth/login` and use the JWT with Swagger's **Authorize** button.
+
+Admin-only endpoints require the Admin role: `GET /api/admin/users`, `GET /api/admin/users/students/by-school?schoolName=Example%20School`, `GET /api/admin/users/{userId}`, `PUT /api/admin/users/{userId}/role` with a numeric role (`0` = Kid, `1` = Parent, `2` = Teacher, `3` = Admin), and `DELETE /api/admin/users/{userId}`. Deletion is a reversible soft-delete. Administrators cannot delete themselves, remove their own Admin role, or remove/demote the last active administrator. Account status and role are checked on each request, so deletion or role changes immediately invalidate existing tokens.
 
 ### Test Flow in Swagger
 
@@ -104,6 +130,6 @@ The existing LocalDB created before migrations was preserved and baselined as `I
 
 ## Notes
 
-- Password hashing is simple SHA256 (replace with ASP.NET Identity / BCrypt in production).
+- New passwords use salted PBKDF2-SHA256; existing legacy SHA-256 hashes are upgraded on successful login.
 - Development startup idempotently seeds the catalog and sample dashboard accounts/activity; fixed demo credentials must never be used in production.
 - Configure `Jwt__Key` as a secret of at least 32 bytes outside Development; never reuse the development-only key in production.

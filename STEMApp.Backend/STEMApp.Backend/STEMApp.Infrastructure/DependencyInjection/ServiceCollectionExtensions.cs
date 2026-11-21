@@ -33,6 +33,7 @@ namespace STEMApp.Infrastructure.DependencyInjection
             services.AddScoped<IProjectService, ProjectService>();
             services.AddScoped<IProgressService, ProgressService>();
             services.AddScoped<IDashboardService, DashboardService>();
+            services.AddScoped<IAdminService, AdminService>();
 
             return services;
         }
