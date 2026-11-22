@@ -17,9 +17,12 @@ namespace STEMApp.Application.DTOs
 
         public string? PhoneNumber { get; set; }
         public int? Age { get; set; }
-        public UserRole Role { get; set; } = UserRole.Kid;
+        [MaxLength(200)]
+        public string? SchoolName { get; set; }
+        [MaxLength(500)]
+        public string? SchoolAddress { get; set; }
+        public UserRole Role { get; set; } = UserRole.student;
         public Guid? ParentId { get; set; }
-        public string? TeacherRegistrationCode { get; set; }
     }
 
     public class LoginRequest
@@ -70,6 +73,8 @@ namespace STEMApp.Application.DTOs
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? PhoneNumber { get; set; }
+        public string? SchoolName { get; set; }
+        public string? SchoolAddress { get; set; }
         public UserRole Role { get; set; }
         public int? Age { get; set; }
         public string? AvatarUrl { get; set; }

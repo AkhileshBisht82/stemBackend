@@ -32,6 +32,8 @@ namespace STEMApp.Infrastructure.Data
                 entity.HasIndex(user => user.Email).IsUnique();
                 entity.Property(user => user.Email).HasMaxLength(320).IsRequired();
                 entity.Property(user => user.FullName).HasMaxLength(100).IsRequired();
+                entity.Property(user => user.SchoolName).HasMaxLength(200);
+                entity.Property(user => user.SchoolAddress).HasMaxLength(500);
                 entity.HasOne(user => user.Parent)
                     .WithMany(user => user.Children)
                     .HasForeignKey(user => user.ParentId)

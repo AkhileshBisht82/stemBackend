@@ -46,7 +46,7 @@ namespace STEMApp.Application.Services
 
         public async Task<ParentDashboardDto> GetParentDashboardAsync(Guid parentId)
         {
-            var children = await _uow.Users.FindAsync(user => user.ParentId == parentId && user.Role == UserRole.Kid);
+            var children = await _uow.Users.FindAsync(user => user.ParentId == parentId && user.Role == UserRole.student);
             var summaries = new List<StudentDashboardSummaryDto>();
             foreach (var child in children.OrderBy(user => user.FullName))
                 summaries.Add(await GetStudentSummaryAsync(child));
@@ -67,7 +67,7 @@ namespace STEMApp.Application.Services
                 foreach (var membership in memberships)
                 {
                     var student = await _uow.Users.GetByIdAsync(membership.StudentId);
-                    if (student == null || student.Role != UserRole.Kid)
+                    if (student == null || student.Role != UserRole.student)
                         continue;
 
                     var summary = await GetStudentSummaryAsync(student);
@@ -113,7 +113,7 @@ namespace STEMApp.Application.Services
 
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
             var users = await _uow.Users.FindAsync(user => user.Email.ToLower() == normalizedEmail);
-            var student = users.FirstOrDefault(user => user.Role == UserRole.Kid)
+            var student = users.FirstOrDefault(user => user.Role == UserRole.student)
                 ?? throw new KeyNotFoundException("Student account not found.");
 
             var existing = await _uow.ClassroomStudents.FindAsync(item =>
@@ -141,7 +141,7 @@ namespace STEMApp.Application.Services
         {
             var student = await _uow.Users.GetByIdAsync(studentId)
                 ?? throw new KeyNotFoundException("Student account not found.");
-            if (student.Role != UserRole.Kid)
+            if (student.Role != UserRole.student)
                 throw new InvalidOperationException("Only student accounts can link a parent.");
 
             var parent = await _uow.Users.GetByIdAsync(request.ParentId)

@@ -42,7 +42,7 @@ namespace STEMApp.Infrastructure.Email
             var useSsl = bool.Parse(_configuration["Email:Smtp:UseSsl"] ?? "false");
             using var client = new SmtpClient();
             await client.ConnectAsync(host, port, useSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls);
-            if (!string.IsNullOrWhiteSpace(userName))
+            if (!string.IsNullOrWhiteSpace(userName) && !string.IsNullOrWhiteSpace(password))
                 await client.AuthenticateAsync(userName, password);
             await client.SendAsync(message);
             await client.DisconnectAsync(true);

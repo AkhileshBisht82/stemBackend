@@ -24,7 +24,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpGet("student")]
-        [Authorize(Roles = nameof(UserRole.Kid))]
+        [Authorize(Roles = nameof(UserRole.student))]
         [ProducesResponseType(typeof(StudentDashboardDto), 200)]
         public async Task<IActionResult> GetStudentDashboard()
         {
@@ -32,7 +32,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpPost("student/parent")]
-        [Authorize(Roles = nameof(UserRole.Kid))]
+        [Authorize(Roles = nameof(UserRole.student))]
         [ProducesResponseType(204)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]

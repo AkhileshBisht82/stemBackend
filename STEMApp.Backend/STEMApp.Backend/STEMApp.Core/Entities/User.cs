@@ -9,8 +9,10 @@ namespace STEMApp.Core.Entities
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? PhoneNumber { get; set; }
+        public string? SchoolName { get; set; }
+        public string? SchoolAddress { get; set; }
         public string PasswordHash { get; set; } = string.Empty;
-        public UserRole Role { get; set; } = UserRole.Kid;
+        public UserRole Role { get; set; } = UserRole.student;
         public int? Age { get; set; }
         public string? AvatarUrl { get; set; }
         public bool IsEmailVerified { get; set; } = false;

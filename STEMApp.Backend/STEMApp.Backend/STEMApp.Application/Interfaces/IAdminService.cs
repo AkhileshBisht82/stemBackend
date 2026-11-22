@@ -1,0 +1,17 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using STEMApp.Application.DTOs;
+using STEMApp.Core.Enums;
+
+namespace STEMApp.Application.Interfaces
+{
+    public interface IAdminService
+    {
+        Task<IReadOnlyList<AdminUserDto>> GetUsersAsync();
+        Task<IReadOnlyList<AdminUserDto>> GetStudentsBySchoolAsync(string schoolName);
+        Task<AdminUserDto?> GetUserAsync(Guid userId);
+        Task ChangeUserRoleAsync(Guid userId, UserRole role, Guid actingAdminId);
+        Task DeleteUserAsync(Guid userId, Guid actingAdminId);
+    }
+}

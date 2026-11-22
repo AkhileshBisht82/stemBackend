@@ -1,8 +1,10 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using STEMApp.API;
 using STEMApp.Core.Interfaces;
 using STEMApp.Infrastructure.Data;
 using STEMApp.Infrastructure.DependencyInjection;
@@ -10,7 +12,8 @@ using STEMApp.Infrastructure.DependencyInjection;
 var builder = WebApplication.CreateBuilder(args);
 
 // ===== Services =====
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new UserRoleJsonConverter()));
 builder.Services.AddEndpointsApiExplorer();
 
 // Swagger with JWT support
@@ -28,10 +31,9 @@ builder.Services.AddSwaggerGen(c =>
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. Example: \"Bearer {token}\"",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer"
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
     });
 
     c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
@@ -57,6 +59,29 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "STEMApp",
             ValidAudience = builder.Configuration["Jwt:Audience"] ?? "STEMAppUsers",
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userIdValue = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? context.Principal?.FindFirst("sub")?.Value;
+                var role = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
+                if (!Guid.TryParse(userIdValue, out var userId) || string.IsNullOrWhiteSpace(role))
+                {
+                    context.Fail("The token does not contain a valid user identity.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<STEMAppDbContext>();
+                var currentRole = await dbContext.Users
+                    .AsNoTracking()
+                    .Where(user => user.Id == userId && !user.IsDeleted && user.IsEmailVerified)
+                    .Select(user => (string?)user.Role.ToString())
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                if (!string.Equals(currentRole, role, StringComparison.Ordinal))
+                    context.Fail("The account is no longer active or its permissions have changed.");
+            }
         };
     });
 
@@ -85,6 +110,9 @@ using (var scope = app.Services.CreateScope())
         var uow = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         await SeedData.InitializeAsync(uow);
     }
+
+    var adminUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+    await AdminAccountProvisioner.ProvisionAsync(adminUnitOfWork, builder.Configuration);
 }
 
 // ===== Middleware =====
