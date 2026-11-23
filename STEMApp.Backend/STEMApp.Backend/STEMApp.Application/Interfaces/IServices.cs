@@ -17,6 +17,7 @@ namespace STEMApp.Application.Interfaces
     public interface IEmailSender
     {
         Task SendVerificationCodeAsync(string email, string fullName, string code, DateTime expiresAt);
+        Task SendParentLinkRequestAsync(string studentEmail, string studentFullName, string parentFullName);
     }
 
     public interface IKitService
@@ -58,5 +59,13 @@ namespace STEMApp.Application.Interfaces
         Task<ProgressDto> UpdateProgressAsync(Guid userId, UpdateProgressRequest request);
         Task<IReadOnlyList<ProgressDto>> GetUserProgressAsync(Guid userId);
         Task<UserStatsDto> GetUserStatsAsync(Guid userId);
+    }
+
+    public interface IParentRelationshipService
+    {
+        Task<ParentLinkRequestResponseDto> RequestLinkAsync(Guid parentUserId, ParentLinkRequestDto request);
+        Task<IReadOnlyList<ParentLinkRequestResponseDto>> GetPendingRequestsForStudentAsync(Guid studentUserId);
+        Task<ParentLinkRequestResponseDto> RespondToRequestAsync(Guid studentUserId, Guid requestId, RespondToParentLinkRequest request);
+        Task<IReadOnlyList<ChildSummaryDto>> GetChildrenAsync(Guid parentUserId);
     }
 }

@@ -470,6 +470,46 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.ToTable("Lessons");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.ParentStudentRelationship", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ParentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("ParentUserId", "StudentUserId")
+                        .IsUnique();
+
+                    b.ToTable("ParentStudentRelationships");
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.Project", b =>
                 {
                     b.Property<Guid>("Id")
@@ -607,6 +647,9 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -616,6 +659,8 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.HasIndex("ParentId");
+
+                    b.HasIndex("TeacherId");
 
                     b.ToTable("Users");
                 });
@@ -813,6 +858,21 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("Course");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.ParentStudentRelationship", b =>
+                {
+                    b.HasOne("STEMApp.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ParentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("STEMApp.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.Project", b =>
                 {
                     b.HasOne("STEMApp.Core.Entities.BuildingModel", "BuildingModel")
@@ -843,7 +903,14 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("STEMApp.Core.Entities.User", "Teacher")
+                        .WithMany("Students")
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Parent");
+
+                    b.Navigation("Teacher");
                 });
 
             modelBuilder.Entity("STEMApp.Core.Entities.UserKit", b =>
@@ -934,6 +1001,8 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("ProgressRecords");
 
                     b.Navigation("Projects");
+
+                    b.Navigation("Students");
 
                     b.Navigation("UserKits");
                 });

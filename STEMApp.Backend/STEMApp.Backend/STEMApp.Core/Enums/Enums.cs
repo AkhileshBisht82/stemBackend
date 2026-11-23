@@ -43,4 +43,12 @@ namespace STEMApp.Core.Enums
         Course = 1,
         Lesson = 2
     }
+
+    public enum RelationshipStatus
+    {
+        Pending = 0,
+        Active = 1,
+        Rejected = 2,
+        Revoked = 3
+    }
 }

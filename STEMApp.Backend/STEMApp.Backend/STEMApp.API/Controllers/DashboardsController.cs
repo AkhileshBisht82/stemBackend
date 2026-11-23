@@ -31,6 +31,27 @@ namespace STEMApp.API.Controllers
             return Ok(await _dashboardService.GetStudentDashboardAsync(GetUserId()));
         }
 
+        [HttpGet("student/{studentId:guid}")]
+        [Authorize(Roles = $"{nameof(UserRole.student)},{nameof(UserRole.Parent)},{nameof(UserRole.Teacher)}")]
+        [ProducesResponseType(typeof(StudentDashboardDto), 200)]
+        [ProducesResponseType(403)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> GetStudentDashboardById(Guid studentId)
+        {
+            try
+            {
+                return Ok(await _dashboardService.GetStudentDashboardAsync(GetUserId(), studentId));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Forbid();
+            }
+        }
+
         [HttpPost("student/parent")]
         [Authorize(Roles = nameof(UserRole.student))]
         [ProducesResponseType(204)]

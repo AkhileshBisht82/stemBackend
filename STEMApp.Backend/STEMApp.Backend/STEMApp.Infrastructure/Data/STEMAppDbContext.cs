@@ -22,6 +22,7 @@ namespace STEMApp.Infrastructure.Data
         public DbSet<BadgeEarned> BadgeEarneds => Set<BadgeEarned>();
         public DbSet<Classroom> Classrooms => Set<Classroom>();
         public DbSet<ClassroomStudent> ClassroomStudents => Set<ClassroomStudent>();
+        public DbSet<ParentStudentRelationship> ParentStudentRelationships => Set<ParentStudentRelationship>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -37,6 +38,10 @@ namespace STEMApp.Infrastructure.Data
                 entity.HasOne(user => user.Parent)
                     .WithMany(user => user.Children)
                     .HasForeignKey(user => user.ParentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(user => user.Teacher)
+                    .WithMany(user => user.Students)
+                    .HasForeignKey(user => user.TeacherId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
@@ -144,6 +149,19 @@ namespace STEMApp.Infrastructure.Data
                 entity.HasOne<User>()
                     .WithMany()
                     .HasForeignKey(membership => membership.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ParentStudentRelationship>(entity =>
+            {
+                entity.HasIndex(relationship => new { relationship.ParentUserId, relationship.StudentUserId }).IsUnique();
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(relationship => relationship.ParentUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(relationship => relationship.StudentUserId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }

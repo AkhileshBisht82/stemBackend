@@ -40,9 +40,6 @@ namespace STEMApp.Application.Services
                 throw new InvalidOperationException("Admin accounts must be provisioned outside public registration.");
             }
 
-            if (request.ParentId.HasValue)
-                throw new InvalidOperationException("Register the student first, then link the parent from the authenticated student account.");
-
             if (request.Role == UserRole.student
                 && (string.IsNullOrWhiteSpace(request.SchoolName) || string.IsNullOrWhiteSpace(request.SchoolAddress)))
                 throw new InvalidOperationException("School name and school address are required for student registration.");
@@ -50,6 +47,26 @@ namespace STEMApp.Application.Services
             var existing = await _uow.Users.FindAsync(u => u.Email.ToLower() == request.Email.ToLower());
             if (existing.Count > 0)
                 throw new InvalidOperationException("Email already registered.");
+
+            Guid? parentId = null;
+            if (request.Role == UserRole.student && request.ParentId.HasValue)
+            {
+                var parent = await _uow.Users.GetByIdAsync(request.ParentId.Value);
+                if (parent == null || parent.Role != UserRole.Parent)
+                    throw new InvalidOperationException("Invalid parent specified.");
+
+                parentId = parent.Id;
+            }
+
+            Guid? teacherId = null;
+            if (request.Role == UserRole.student && request.TeacherId.HasValue)
+            {
+                var teacher = await _uow.Users.GetByIdAsync(request.TeacherId.Value);
+                if (teacher == null || teacher.Role != UserRole.Teacher)
+                    throw new InvalidOperationException("Invalid teacher specified.");
+
+                teacherId = teacher.Id;
+            }
 
             var user = new User
             {
@@ -61,6 +78,8 @@ namespace STEMApp.Application.Services
                 PasswordHash = UserPasswordHasher.Hash(request.Password),
                 Role = request.Role,
                 Age = request.Age,
+                ParentId = parentId,
+                TeacherId = teacherId,
                 ParentalConsentGiven = request.Role != UserRole.student
             };
 
@@ -160,6 +179,7 @@ namespace STEMApp.Application.Services
                 AvatarUrl = user.AvatarUrl,
                 IsEmailVerified = user.IsEmailVerified,
                 ParentalConsentGiven = user.ParentalConsentGiven,
+                TeacherId = user.TeacherId,
                 CreatedAt = user.CreatedAt
             };
         }

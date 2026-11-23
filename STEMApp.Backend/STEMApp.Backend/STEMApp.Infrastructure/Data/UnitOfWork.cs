@@ -25,6 +25,7 @@ namespace STEMApp.Infrastructure.Data
             BadgeEarneds = new EfRepository<BadgeEarned>(dbContext);
             Classrooms = new EfRepository<Classroom>(dbContext);
             ClassroomStudents = new EfRepository<ClassroomStudent>(dbContext);
+            ParentStudentRelationships = new EfRepository<ParentStudentRelationship>(dbContext);
         }
 
         public IRepository<User> Users { get; }
@@ -40,6 +41,7 @@ namespace STEMApp.Infrastructure.Data
         public IRepository<BadgeEarned> BadgeEarneds { get; }
         public IRepository<Classroom> Classrooms { get; }
         public IRepository<ClassroomStudent> ClassroomStudents { get; }
+        public IRepository<ParentStudentRelationship> ParentStudentRelationships { get; }
 
         public Task<int> SaveChangesAsync()
         {

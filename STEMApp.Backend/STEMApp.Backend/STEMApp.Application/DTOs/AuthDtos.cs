@@ -15,6 +15,7 @@ namespace STEMApp.Application.DTOs
         [Required, MinLength(6)]
         public string Password { get; set; } = string.Empty;
 
+        [Phone]
         public string? PhoneNumber { get; set; }
         public int? Age { get; set; }
         [MaxLength(200)]
@@ -23,6 +24,7 @@ namespace STEMApp.Application.DTOs
         public string? SchoolAddress { get; set; }
         public UserRole Role { get; set; } = UserRole.student;
         public Guid? ParentId { get; set; }
+        public Guid? TeacherId { get; set; }
     }
 
     public class LoginRequest
@@ -80,6 +82,7 @@ namespace STEMApp.Application.DTOs
         public string? AvatarUrl { get; set; }
         public bool IsEmailVerified { get; set; }
         public bool ParentalConsentGiven { get; set; }
+        public Guid? TeacherId { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

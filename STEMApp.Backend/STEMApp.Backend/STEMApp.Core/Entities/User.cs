@@ -23,9 +23,12 @@ namespace STEMApp.Core.Entities
         public bool ParentalConsentGiven { get; set; } = false;
         public Guid? ParentId { get; set; }
         public User? Parent { get; set; }
+        public Guid? TeacherId { get; set; }
+        public User? Teacher { get; set; }
 
         // Navigation
         public ICollection<User> Children { get; set; } = new List<User>();
+        public ICollection<User> Students { get; set; } = new List<User>();
         public ICollection<UserKit> UserKits { get; set; } = new List<UserKit>();
         public ICollection<Project> Projects { get; set; } = new List<Project>();
         public ICollection<UserProgress> ProgressRecords { get; set; } = new List<UserProgress>();
