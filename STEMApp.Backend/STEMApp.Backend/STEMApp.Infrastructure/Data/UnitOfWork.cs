@@ -26,6 +26,7 @@ namespace STEMApp.Infrastructure.Data
             Classrooms = new EfRepository<Classroom>(dbContext);
             ClassroomStudents = new EfRepository<ClassroomStudent>(dbContext);
             ParentStudentRelationships = new EfRepository<ParentStudentRelationship>(dbContext);
+            StudentCourseAccesses = new EfRepository<StudentCourseAccess>(dbContext);
         }
 
         public IRepository<User> Users { get; }
@@ -42,6 +43,7 @@ namespace STEMApp.Infrastructure.Data
         public IRepository<Classroom> Classrooms { get; }
         public IRepository<ClassroomStudent> ClassroomStudents { get; }
         public IRepository<ParentStudentRelationship> ParentStudentRelationships { get; }
+        public IRepository<StudentCourseAccess> StudentCourseAccesses { get; }
 
         public Task<int> SaveChangesAsync()
         {

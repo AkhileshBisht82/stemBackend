@@ -23,6 +23,7 @@ namespace STEMApp.Infrastructure.Data
         public DbSet<Classroom> Classrooms => Set<Classroom>();
         public DbSet<ClassroomStudent> ClassroomStudents => Set<ClassroomStudent>();
         public DbSet<ParentStudentRelationship> ParentStudentRelationships => Set<ParentStudentRelationship>();
+        public DbSet<StudentCourseAccess> StudentCourseAccesses => Set<StudentCourseAccess>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -78,6 +79,23 @@ namespace STEMApp.Infrastructure.Data
                 .WithMany(course => course.Lessons)
                 .HasForeignKey(lesson => lesson.CourseId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<StudentCourseAccess>(entity =>
+            {
+                entity.HasIndex(access => new { access.StudentId, access.CourseId }).IsUnique();
+                entity.HasOne(access => access.Student)
+                    .WithMany()
+                    .HasForeignKey(access => access.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(access => access.Course)
+                    .WithMany()
+                    .HasForeignKey(access => access.CourseId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(access => access.GrantedByAdmin)
+                    .WithMany()
+                    .HasForeignKey(access => access.GrantedByAdminId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             modelBuilder.Entity<Project>()
                 .HasOne(project => project.User)

@@ -15,7 +15,14 @@ namespace STEMApp.Application.DTOs
         public int? Age { get; set; }
         public UserRole Role { get; set; }
         public bool IsEmailVerified { get; set; }
+        public Guid? ParentId { get; set; }
+        public Guid? TeacherId { get; set; }
         public DateTime CreatedAt { get; set; }
+    }
+
+    public class AssignTeacherRequest
+    {
+        public Guid? TeacherId { get; set; }
     }
 
     public class ChangeUserRoleRequest

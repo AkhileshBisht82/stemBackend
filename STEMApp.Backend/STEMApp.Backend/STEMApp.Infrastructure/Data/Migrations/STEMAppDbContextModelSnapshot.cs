@@ -580,6 +580,45 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.StudentCourseAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("GrantedByAdminId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("GrantedByAdminId");
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique();
+
+                    b.ToTable("StudentCourseAccesses");
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -894,6 +933,32 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("Kit");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("STEMApp.Core.Entities.StudentCourseAccess", b =>
+                {
+                    b.HasOne("STEMApp.Core.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("STEMApp.Core.Entities.User", "GrantedByAdmin")
+                        .WithMany()
+                        .HasForeignKey("GrantedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("STEMApp.Core.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("GrantedByAdmin");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("STEMApp.Core.Entities.User", b =>

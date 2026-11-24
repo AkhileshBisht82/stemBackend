@@ -108,5 +108,234 @@ namespace STEMApp.Application.Services
             CoverImageUrl = c.CoverImageUrl,
             IsFree = c.IsFree
         };
+
+        public async Task<CourseDto> CreateCourseAsync(CreateCourseRequest request)
+        {
+            var course = new Core.Entities.Course
+            {
+                KitId = request.KitId,
+                Title = request.Title.Trim(),
+                Description = request.Description,
+                Level = request.Level,
+                Category = request.Category.Trim(),
+                TotalLessons = request.TotalLessons,
+                EstimatedHours = request.EstimatedHours,
+                CoverImageUrl = request.CoverImageUrl,
+                ActivationCode = request.ActivationCode,
+                IsFree = request.IsFree,
+                IsActive = request.IsActive,
+                SortOrder = request.SortOrder
+            };
+
+            await _uow.Courses.AddAsync(course);
+            await _uow.SaveChangesAsync();
+
+            return MapToDto(course);
+        }
+
+        public async Task<CourseDto?> UpdateCourseAsync(Guid courseId, UpdateCourseRequest request)
+        {
+            var course = await _uow.Courses.GetByIdAsync(courseId);
+            if (course == null) return null;
+
+            if (request.KitId.HasValue) course.KitId = request.KitId;
+            if (request.Title != null) course.Title = request.Title.Trim();
+            if (request.Description != null) course.Description = request.Description;
+            if (request.Level.HasValue) course.Level = request.Level.Value;
+            if (request.Category != null) course.Category = request.Category.Trim();
+            if (request.TotalLessons.HasValue) course.TotalLessons = request.TotalLessons.Value;
+            if (request.EstimatedHours.HasValue) course.EstimatedHours = request.EstimatedHours.Value;
+            if (request.CoverImageUrl != null) course.CoverImageUrl = request.CoverImageUrl;
+            if (request.ActivationCode != null) course.ActivationCode = request.ActivationCode;
+            if (request.IsFree.HasValue) course.IsFree = request.IsFree.Value;
+            if (request.IsActive.HasValue) course.IsActive = request.IsActive.Value;
+            if (request.SortOrder.HasValue) course.SortOrder = request.SortOrder.Value;
+
+            course.UpdatedAt = DateTime.UtcNow;
+            await _uow.Courses.UpdateAsync(course);
+            await _uow.SaveChangesAsync();
+
+            return MapToDto(course);
+        }
+
+        public async Task<bool> DeleteCourseAsync(Guid courseId)
+        {
+            var course = await _uow.Courses.GetByIdAsync(courseId);
+            if (course == null) return false;
+
+            await _uow.Courses.DeleteAsync(course);
+            await _uow.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<LessonDto> CreateLessonAsync(CreateLessonRequest request)
+        {
+            var course = await _uow.Courses.GetByIdAsync(request.CourseId)
+                ?? throw new KeyNotFoundException("Course not found.");
+
+            var lesson = new Core.Entities.Lesson
+            {
+                CourseId = request.CourseId,
+                Title = request.Title.Trim(),
+                Description = request.Description,
+                LessonNumber = request.LessonNumber,
+                VideoUrl = request.VideoUrl,
+                VideoDurationSeconds = request.VideoDurationSeconds,
+                ThumbnailUrl = request.ThumbnailUrl,
+                ContentMarkdown = request.ContentMarkdown,
+                ChallengeJson = request.ChallengeJson,
+                IsPreview = request.IsPreview
+            };
+
+            await _uow.Lessons.AddAsync(lesson);
+            await _uow.SaveChangesAsync();
+
+            return new LessonDto
+            {
+                Id = lesson.Id,
+                CourseId = lesson.CourseId,
+                Title = lesson.Title,
+                Description = lesson.Description,
+                LessonNumber = lesson.LessonNumber,
+                VideoUrl = lesson.VideoUrl,
+                VideoDurationSeconds = lesson.VideoDurationSeconds,
+                ThumbnailUrl = lesson.ThumbnailUrl,
+                IsPreview = lesson.IsPreview
+            };
+        }
+
+        public async Task<LessonDto?> UpdateLessonAsync(Guid lessonId, UpdateLessonRequest request)
+        {
+            var lesson = await _uow.Lessons.GetByIdAsync(lessonId);
+            if (lesson == null) return null;
+
+            if (request.Title != null) lesson.Title = request.Title.Trim();
+            if (request.Description != null) lesson.Description = request.Description;
+            if (request.LessonNumber.HasValue) lesson.LessonNumber = request.LessonNumber.Value;
+            if (request.VideoUrl != null) lesson.VideoUrl = request.VideoUrl;
+            if (request.VideoDurationSeconds.HasValue) lesson.VideoDurationSeconds = request.VideoDurationSeconds.Value;
+            if (request.ThumbnailUrl != null) lesson.ThumbnailUrl = request.ThumbnailUrl;
+            if (request.ContentMarkdown != null) lesson.ContentMarkdown = request.ContentMarkdown;
+            if (request.ChallengeJson != null) lesson.ChallengeJson = request.ChallengeJson;
+            if (request.IsPreview.HasValue) lesson.IsPreview = request.IsPreview.Value;
+
+            lesson.UpdatedAt = DateTime.UtcNow;
+            await _uow.Lessons.UpdateAsync(lesson);
+            await _uow.SaveChangesAsync();
+
+            return new LessonDto
+            {
+                Id = lesson.Id,
+                CourseId = lesson.CourseId,
+                Title = lesson.Title,
+                Description = lesson.Description,
+                LessonNumber = lesson.LessonNumber,
+                VideoUrl = lesson.VideoUrl,
+                VideoDurationSeconds = lesson.VideoDurationSeconds,
+                ThumbnailUrl = lesson.ThumbnailUrl,
+                IsPreview = lesson.IsPreview
+            };
+        }
+
+        public async Task<bool> DeleteLessonAsync(Guid lessonId)
+        {
+            var lesson = await _uow.Lessons.GetByIdAsync(lessonId);
+            if (lesson == null) return false;
+
+            await _uow.Lessons.DeleteAsync(lesson);
+            await _uow.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<StudentCourseAccessDto> GrantCourseAccessAsync(Guid adminId, GrantCourseAccessRequest request)
+        {
+            var student = await _uow.Users.GetByIdAsync(request.StudentId)
+                ?? throw new KeyNotFoundException("Student account not found.");
+            if (student.Role != Core.Enums.UserRole.student)
+                throw new InvalidOperationException("Course access can only be granted to student accounts.");
+
+            var course = await _uow.Courses.GetByIdAsync(request.CourseId)
+                ?? throw new KeyNotFoundException("Course not found.");
+
+            var existing = await _uow.StudentCourseAccesses.FindAsync(access =>
+                access.StudentId == request.StudentId && access.CourseId == request.CourseId);
+            var access2 = existing.FirstOrDefault();
+            if (access2 == null)
+            {
+                access2 = new Core.Entities.StudentCourseAccess
+                {
+                    StudentId = request.StudentId,
+                    CourseId = request.CourseId,
+                    GrantedByAdminId = adminId,
+                    GrantedAt = DateTime.UtcNow
+                };
+                await _uow.StudentCourseAccesses.AddAsync(access2);
+                await _uow.SaveChangesAsync();
+            }
+
+            return new StudentCourseAccessDto
+            {
+                Id = access2.Id,
+                StudentId = access2.StudentId,
+                CourseId = access2.CourseId,
+                CourseTitle = course.Title,
+                GrantedAt = access2.GrantedAt
+            };
+        }
+
+        public async Task<bool> RevokeCourseAccessAsync(Guid studentId, Guid courseId)
+        {
+            var existing = await _uow.StudentCourseAccesses.FindAsync(access =>
+                access.StudentId == studentId && access.CourseId == courseId);
+            var access = existing.FirstOrDefault();
+            if (access == null) return false;
+
+            await _uow.StudentCourseAccesses.DeleteAsync(access);
+            await _uow.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<IReadOnlyList<StudentCourseAccessDto>> GetStudentCourseAccessAsync(Guid studentId)
+        {
+            var accesses = await _uow.StudentCourseAccesses.FindAsync(access => access.StudentId == studentId);
+            var result = new List<StudentCourseAccessDto>();
+            foreach (var access in accesses.OrderByDescending(a => a.GrantedAt))
+            {
+                var course = await _uow.Courses.GetByIdAsync(access.CourseId);
+                result.Add(new StudentCourseAccessDto
+                {
+                    Id = access.Id,
+                    StudentId = access.StudentId,
+                    CourseId = access.CourseId,
+                    CourseTitle = course?.Title ?? "Unknown",
+                    GrantedAt = access.GrantedAt
+                });
+            }
+            return result;
+        }
+
+        public async Task<IReadOnlyList<CourseDto>> GetAccessibleCoursesForStudentAsync(Guid studentId)
+        {
+            var freeCourses = await _uow.Courses.FindAsync(c => c.IsActive && c.IsFree);
+
+            var grants = await _uow.StudentCourseAccesses.FindAsync(access => access.StudentId == studentId);
+            var grantedCourseIds = grants.Select(g => g.CourseId).ToHashSet();
+
+            var grantedCourses = new List<Core.Entities.Course>();
+            foreach (var courseId in grantedCourseIds)
+            {
+                var course = await _uow.Courses.GetByIdAsync(courseId);
+                if (course != null && course.IsActive)
+                    grantedCourses.Add(course);
+            }
+
+            var combined = freeCourses
+                .Concat(grantedCourses)
+                .GroupBy(c => c.Id)
+                .Select(g => g.First())
+                .OrderBy(c => c.SortOrder);
+
+            return combined.Select(MapToDto).ToList();
+        }
     }
 }

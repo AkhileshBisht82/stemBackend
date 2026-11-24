@@ -96,6 +96,30 @@ namespace STEMApp.API.Controllers
             }
         }
 
+        [HttpPut("{studentId:guid}/teacher")]
+        [ProducesResponseType(typeof(AdminUserDto), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> AssignTeacher(Guid studentId, [FromBody] AssignTeacherRequest request)
+        {
+            try
+            {
+                return Ok(await _adminService.AssignTeacherAsync(studentId, request.TeacherId));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         private Guid GetUserId()
         {
             var claim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");

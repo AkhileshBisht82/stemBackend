@@ -20,6 +20,7 @@ namespace STEMApp.Core.Interfaces
         IRepository<Classroom> Classrooms { get; }
         IRepository<ClassroomStudent> ClassroomStudents { get; }
         IRepository<ParentStudentRelationship> ParentStudentRelationships { get; }
+        IRepository<StudentCourseAccess> StudentCourseAccesses { get; }
 
         Task<int> SaveChangesAsync();
     }

@@ -13,5 +13,6 @@ namespace STEMApp.Application.Interfaces
         Task<AdminUserDto?> GetUserAsync(Guid userId);
         Task ChangeUserRoleAsync(Guid userId, UserRole role, Guid actingAdminId);
         Task DeleteUserAsync(Guid userId, Guid actingAdminId);
+        Task<AdminUserDto> AssignTeacherAsync(Guid studentId, Guid? teacherId);
     }
 }

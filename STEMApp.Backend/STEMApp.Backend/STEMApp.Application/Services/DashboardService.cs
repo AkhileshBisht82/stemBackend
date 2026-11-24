@@ -17,19 +17,22 @@ namespace STEMApp.Application.Services
         private readonly IProgressService _progressService;
         private readonly IProjectService _projectService;
         private readonly IKitService _kitService;
+        private readonly ICourseService _courseService;
 
         public DashboardService(
             IUnitOfWork uow,
             IAuthService authService,
             IProgressService progressService,
             IProjectService projectService,
-            IKitService kitService)
+            IKitService kitService,
+            ICourseService courseService)
         {
             _uow = uow;
             _authService = authService;
             _progressService = progressService;
             _projectService = projectService;
             _kitService = kitService;
+            _courseService = courseService;
         }
 
         public async Task<StudentDashboardDto> GetStudentDashboardAsync(Guid studentId)
@@ -40,7 +43,8 @@ namespace STEMApp.Application.Services
                 Stats = await _progressService.GetUserStatsAsync(studentId),
                 RecentProgress = await GetRecentProgressAsync(studentId),
                 Projects = await _projectService.GetUserProjectsAsync(studentId),
-                Kits = await _kitService.GetUserKitsAsync(studentId)
+                Kits = await _kitService.GetUserKitsAsync(studentId),
+                Courses = await _courseService.GetAccessibleCoursesForStudentAsync(studentId)
             };
         }
 

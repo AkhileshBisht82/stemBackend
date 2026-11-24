@@ -41,6 +41,16 @@ namespace STEMApp.Application.Interfaces
         Task<CourseDetailDto?> GetCourseDetailAsync(Guid courseId);
         Task<bool> RedeemCourseAsync(Guid userId, RedeemCourseRequest request);
         Task<IReadOnlyList<LessonDto>> GetLessonsByCourseAsync(Guid courseId);
+        Task<CourseDto> CreateCourseAsync(CreateCourseRequest request);
+        Task<CourseDto?> UpdateCourseAsync(Guid courseId, UpdateCourseRequest request);
+        Task<bool> DeleteCourseAsync(Guid courseId);
+        Task<LessonDto> CreateLessonAsync(CreateLessonRequest request);
+        Task<LessonDto?> UpdateLessonAsync(Guid lessonId, UpdateLessonRequest request);
+        Task<bool> DeleteLessonAsync(Guid lessonId);
+        Task<StudentCourseAccessDto> GrantCourseAccessAsync(Guid adminId, GrantCourseAccessRequest request);
+        Task<bool> RevokeCourseAccessAsync(Guid studentId, Guid courseId);
+        Task<IReadOnlyList<StudentCourseAccessDto>> GetStudentCourseAccessAsync(Guid studentId);
+        Task<IReadOnlyList<CourseDto>> GetAccessibleCoursesForStudentAsync(Guid studentId);
     }
 
     public interface IProjectService
@@ -52,6 +62,9 @@ namespace STEMApp.Application.Interfaces
         Task<IReadOnlyList<ProjectDto>> GetUserProjectsAsync(Guid userId);
         Task<IReadOnlyList<ProjectDto>> GetPublicProjectsAsync(int page = 1, int pageSize = 20);
         Task<ProjectDetailDto> RemixAsync(Guid userId, Guid originalProjectId);
+        Task<ProjectDetailDto> AdminCreateAsync(AdminCreateProjectRequest request);
+        Task<ProjectDetailDto?> AdminUpdateAsync(Guid projectId, AdminUpdateProjectRequest request);
+        Task<bool> AdminDeleteAsync(Guid projectId);
     }
 
     public interface IProgressService

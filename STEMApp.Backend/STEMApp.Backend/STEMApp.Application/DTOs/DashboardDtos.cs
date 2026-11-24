@@ -11,6 +11,7 @@ namespace STEMApp.Application.DTOs
         public IReadOnlyList<ProgressDto> RecentProgress { get; set; } = Array.Empty<ProgressDto>();
         public IReadOnlyList<ProjectDto> Projects { get; set; } = Array.Empty<ProjectDto>();
         public IReadOnlyList<UserKitDto> Kits { get; set; } = Array.Empty<UserKitDto>();
+        public IReadOnlyList<CourseDto> Courses { get; set; } = Array.Empty<CourseDto>();
     }
 
     public class StudentDashboardSummaryDto

@@ -69,6 +69,32 @@ namespace STEMApp.Application.Services
             await _uow.SaveChangesAsync();
         }
 
+        public async Task<AdminUserDto> AssignTeacherAsync(Guid studentId, Guid? teacherId)
+        {
+            var student = await GetRequiredUserAsync(studentId);
+            if (student.Role != UserRole.student)
+                throw new InvalidOperationException("A teacher can only be assigned to a student account.");
+
+            if (teacherId.HasValue)
+            {
+                var teacher = await _uow.Users.GetByIdAsync(teacherId.Value)
+                    ?? throw new KeyNotFoundException("Teacher account not found.");
+                if (teacher.Role != UserRole.Teacher)
+                    throw new ArgumentException("The selected account is not a teacher account.");
+
+                student.TeacherId = teacher.Id;
+            }
+            else
+            {
+                student.TeacherId = null;
+            }
+
+            await _uow.Users.UpdateAsync(student);
+            await _uow.SaveChangesAsync();
+
+            return ToDto(student);
+        }
+
         private async Task<User> GetRequiredUserAsync(Guid userId)
         {
             return await _uow.Users.GetByIdAsync(userId)
@@ -95,6 +121,8 @@ namespace STEMApp.Application.Services
                 Age = user.Age,
                 Role = user.Role,
                 IsEmailVerified = user.IsEmailVerified,
+                ParentId = user.ParentId,
+                TeacherId = user.TeacherId,
                 CreatedAt = user.CreatedAt
             };
         }
