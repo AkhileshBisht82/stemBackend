@@ -24,7 +24,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpGet]
-        [ProducesResponseType(typeof(IReadOnlyList<AdminUserDto>), 200)]
+        [ProducesResponseType(typeof(IReadOnlyList<AdminUserListItemDto>), 200)]
         public async Task<IActionResult> GetUsers()
         {
             return Ok(await _adminService.GetUsersAsync());

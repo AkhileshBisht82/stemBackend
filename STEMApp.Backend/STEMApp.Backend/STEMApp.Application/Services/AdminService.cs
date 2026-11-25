@@ -19,10 +19,10 @@ namespace STEMApp.Application.Services
             _uow = uow;
         }
 
-        public async Task<IReadOnlyList<AdminUserDto>> GetUsersAsync()
+        public async Task<IReadOnlyList<AdminUserListItemDto>> GetUsersAsync()
         {
             var users = await _uow.Users.GetAllAsync();
-            return users.OrderBy(user => user.CreatedAt).Select(ToDto).ToArray();
+            return users.OrderBy(user => user.CreatedAt).Select(ToListItemDto).ToArray();
         }
 
         public async Task<IReadOnlyList<AdminUserDto>> GetStudentsBySchoolAsync(string schoolName)
@@ -123,6 +123,19 @@ namespace STEMApp.Application.Services
                 IsEmailVerified = user.IsEmailVerified,
                 ParentId = user.ParentId,
                 TeacherId = user.TeacherId,
+                CreatedAt = user.CreatedAt
+            };
+        }
+
+        private static AdminUserListItemDto ToListItemDto(User user)
+        {
+            return new AdminUserListItemDto
+            {
+                Id = user.Id,
+                FullName = user.FullName,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                IsEmailVerified = user.IsEmailVerified,
                 CreatedAt = user.CreatedAt
             };
         }

@@ -8,7 +8,7 @@ namespace STEMApp.Application.Interfaces
 {
     public interface IAdminService
     {
-        Task<IReadOnlyList<AdminUserDto>> GetUsersAsync();
+        Task<IReadOnlyList<AdminUserListItemDto>> GetUsersAsync();
         Task<IReadOnlyList<AdminUserDto>> GetStudentsBySchoolAsync(string schoolName);
         Task<AdminUserDto?> GetUserAsync(Guid userId);
         Task ChangeUserRoleAsync(Guid userId, UserRole role, Guid actingAdminId);

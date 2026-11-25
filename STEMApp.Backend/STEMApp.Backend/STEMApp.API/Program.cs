@@ -102,17 +102,25 @@ var app = builder.Build();
 // Apply database migrations at startup; seed sample data only in Development.
 using (var scope = app.Services.CreateScope())
 {
-    var dbContext = scope.ServiceProvider.GetRequiredService<STEMAppDbContext>();
-    await dbContext.Database.MigrateAsync();
-
-    if (app.Environment.IsDevelopment())
+    try
     {
-        var uow = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        await SeedData.InitializeAsync(uow);
-    }
+        var dbContext = scope.ServiceProvider.GetRequiredService<STEMAppDbContext>();
+        await dbContext.Database.MigrateAsync();
 
-    var adminUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-    await AdminAccountProvisioner.ProvisionAsync(adminUnitOfWork, builder.Configuration);
+        //if (app.Environment.IsDevelopment())
+        //{
+            var uow = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            await SeedData.InitializeAsync(uow);
+        //}
+
+        var adminUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        await AdminAccountProvisioner.ProvisionAsync(adminUnitOfWork, builder.Configuration);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogCritical(ex, "Startup initialization (migrations/seed/admin provisioning) failed.");
+        throw;
+    }
 }
 
 // ===== Middleware =====

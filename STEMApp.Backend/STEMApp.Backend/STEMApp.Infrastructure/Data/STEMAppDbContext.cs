@@ -1,12 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using STEMApp.Core.Entities;
+using STEMApp.Core.Interfaces;
+using STEMApp.Infrastructure.Data.Configurations;
 
 namespace STEMApp.Infrastructure.Data
 {
     public class STEMAppDbContext : DbContext
     {
-        public STEMAppDbContext(DbContextOptions<STEMAppDbContext> options) : base(options)
+        private readonly ICurrentTenant _currentTenant;
+
+        public STEMAppDbContext(DbContextOptions<STEMAppDbContext> options, ICurrentTenant currentTenant) : base(options)
         {
+            _currentTenant = currentTenant;
         }
 
         public DbSet<User> Users => Set<User>();
@@ -25,9 +30,31 @@ namespace STEMApp.Infrastructure.Data
         public DbSet<ParentStudentRelationship> ParentStudentRelationships => Set<ParentStudentRelationship>();
         public DbSet<StudentCourseAccess> StudentCourseAccesses => Set<StudentCourseAccess>();
 
+        public DbSet<Organization> Organizations => Set<Organization>();
+        public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
+        public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<Permission> Permissions => Set<Permission>();
+        public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+        public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
+        public DbSet<Invitation> Invitations => Set<Invitation>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.ApplyConfiguration(new OrganizationConfiguration());
+            modelBuilder.ApplyConfiguration(new OrganizationMemberConfiguration());
+            modelBuilder.ApplyConfiguration(new AdminUserConfiguration(_currentTenant));
+            modelBuilder.ApplyConfiguration(new RoleConfiguration());
+            modelBuilder.ApplyConfiguration(new PermissionConfiguration());
+            modelBuilder.ApplyConfiguration(new RolePermissionConfiguration());
+            modelBuilder.ApplyConfiguration(new UserRoleAssignmentConfiguration());
+            modelBuilder.ApplyConfiguration(new InvitationConfiguration(_currentTenant));
+            modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
+            modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
 
             modelBuilder.Entity<User>(entity =>
             {
