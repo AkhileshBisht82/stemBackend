@@ -251,7 +251,7 @@ namespace STEMApp.Application.Services
         {
             var student = await _uow.Users.GetByIdAsync(request.StudentId)
                 ?? throw new KeyNotFoundException("Student account not found.");
-            if (student.Role != Core.Enums.UserRole.student)
+            if (student.Role != Core.Enums.UserRole.Student)
                 throw new InvalidOperationException("Course access can only be granted to student accounts.");
 
             var course = await _uow.Courses.GetByIdAsync(request.CourseId)

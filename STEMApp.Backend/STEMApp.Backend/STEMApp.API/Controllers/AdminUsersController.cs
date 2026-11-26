@@ -12,7 +12,7 @@ namespace STEMApp.API.Controllers
 {
     [ApiController]
     [Route("api/admin/users")]
-    [Authorize(Roles = nameof(UserRole.Admin))]
+    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.SchoolAdmin)}")]
     [Produces("application/json")]
     public sealed class AdminUsersController : ControllerBase
     {
@@ -27,7 +27,7 @@ namespace STEMApp.API.Controllers
         [ProducesResponseType(typeof(IReadOnlyList<AdminUserListItemDto>), 200)]
         public async Task<IActionResult> GetUsers()
         {
-            return Ok(await _adminService.GetUsersAsync());
+            return Ok(await _adminService.GetUsersAsync(GetUserId()));
         }
 
         [HttpGet("students/by-school")]
@@ -38,7 +38,14 @@ namespace STEMApp.API.Controllers
             if (string.IsNullOrWhiteSpace(schoolName))
                 return BadRequest(new { message = "schoolName is required." });
 
-            return Ok(await _adminService.GetStudentsBySchoolAsync(schoolName));
+            try
+            {
+                return Ok(await _adminService.GetStudentsBySchoolAsync(schoolName, GetUserId()));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         [HttpGet("{userId:guid}")]
@@ -46,8 +53,15 @@ namespace STEMApp.API.Controllers
         [ProducesResponseType(404)]
         public async Task<IActionResult> GetUser(Guid userId)
         {
-            var user = await _adminService.GetUserAsync(userId);
-            return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
+            try
+            {
+                var user = await _adminService.GetUserAsync(userId, GetUserId());
+                return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
         }
 
         [HttpPut("{userId:guid}/role")]
@@ -104,7 +118,7 @@ namespace STEMApp.API.Controllers
         {
             try
             {
-                return Ok(await _adminService.AssignTeacherAsync(studentId, request.TeacherId));
+                return Ok(await _adminService.AssignTeacherAsync(studentId, request.TeacherId, GetUserId()));
             }
             catch (KeyNotFoundException ex)
             {

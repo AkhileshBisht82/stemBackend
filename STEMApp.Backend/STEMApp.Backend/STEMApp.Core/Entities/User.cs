@@ -12,7 +12,7 @@ namespace STEMApp.Core.Entities
         public string? SchoolName { get; set; }
         public string? SchoolAddress { get; set; }
         public string PasswordHash { get; set; } = string.Empty;
-        public UserRole Role { get; set; } = UserRole.student;
+        public UserRole Role { get; set; } = UserRole.Student;
         public int? Age { get; set; }
         public string? AvatarUrl { get; set; }
         public bool IsEmailVerified { get; set; } = false;

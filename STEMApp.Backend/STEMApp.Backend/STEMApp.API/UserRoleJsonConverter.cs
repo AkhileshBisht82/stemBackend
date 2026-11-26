@@ -12,7 +12,7 @@ namespace STEMApp.API
             {
                 var value = reader.GetString();
                 if (string.Equals(value, "Kid", StringComparison.OrdinalIgnoreCase))
-                    return UserRole.student;
+                    return UserRole.Student;
 
                 if (Enum.TryParse<UserRole>(value, true, out var role) && Enum.IsDefined(role))
                     return role;
@@ -24,7 +24,7 @@ namespace STEMApp.API
                 return (UserRole)numericValue;
             }
 
-            throw new JsonException("Role must be one of: Kid, student, Parent, Teacher, or Admin.");
+            throw new JsonException("Role must be one of: Kid, student, Parent, Teacher, Admin, or SchoolAdmin.");
         }
 
         public override void Write(Utf8JsonWriter writer, UserRole value, JsonSerializerOptions options)

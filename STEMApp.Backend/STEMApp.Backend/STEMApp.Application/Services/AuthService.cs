@@ -33,14 +33,14 @@ namespace STEMApp.Application.Services
 
         public async Task<RegistrationResponse> RegisterAsync(RegisterRequest request)
         {
-            if (request.Role != UserRole.student
+            if (request.Role != UserRole.Student
                 && request.Role != UserRole.Parent
                 && request.Role != UserRole.Teacher)
             {
                 throw new InvalidOperationException("Admin accounts must be provisioned outside public registration.");
             }
 
-            if (request.Role == UserRole.student
+            if (request.Role == UserRole.Student
                 && (string.IsNullOrWhiteSpace(request.SchoolName) || string.IsNullOrWhiteSpace(request.SchoolAddress)))
                 throw new InvalidOperationException("School name and school address are required for student registration.");
 
@@ -49,7 +49,7 @@ namespace STEMApp.Application.Services
                 throw new InvalidOperationException("Email already registered.");
 
             Guid? parentId = null;
-            if (request.Role == UserRole.student && request.ParentId.HasValue)
+            if (request.Role == UserRole.Student && request.ParentId.HasValue)
             {
                 var parent = await _uow.Users.GetByIdAsync(request.ParentId.Value);
                 if (parent == null || parent.Role != UserRole.Parent)
@@ -59,7 +59,7 @@ namespace STEMApp.Application.Services
             }
 
             Guid? teacherId = null;
-            if (request.Role == UserRole.student && request.TeacherId.HasValue)
+            if (request.Role == UserRole.Student && request.TeacherId.HasValue)
             {
                 var teacher = await _uow.Users.GetByIdAsync(request.TeacherId.Value);
                 if (teacher == null || teacher.Role != UserRole.Teacher)
@@ -80,7 +80,7 @@ namespace STEMApp.Application.Services
                 Age = request.Age,
                 ParentId = parentId,
                 TeacherId = teacherId,
-                ParentalConsentGiven = request.Role != UserRole.student
+                ParentalConsentGiven = request.Role != UserRole.Student
             };
 
             await _uow.Users.AddAsync(user);

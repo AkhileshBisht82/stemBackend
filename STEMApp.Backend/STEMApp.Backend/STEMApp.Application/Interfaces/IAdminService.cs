@@ -8,11 +8,11 @@ namespace STEMApp.Application.Interfaces
 {
     public interface IAdminService
     {
-        Task<IReadOnlyList<AdminUserListItemDto>> GetUsersAsync();
-        Task<IReadOnlyList<AdminUserDto>> GetStudentsBySchoolAsync(string schoolName);
-        Task<AdminUserDto?> GetUserAsync(Guid userId);
+        Task<IReadOnlyList<AdminUserListItemDto>> GetUsersAsync(Guid actingAdminId);
+        Task<IReadOnlyList<AdminUserDto>> GetStudentsBySchoolAsync(string schoolName, Guid actingAdminId);
+        Task<AdminUserDto?> GetUserAsync(Guid userId, Guid actingAdminId);
         Task ChangeUserRoleAsync(Guid userId, UserRole role, Guid actingAdminId);
         Task DeleteUserAsync(Guid userId, Guid actingAdminId);
-        Task<AdminUserDto> AssignTeacherAsync(Guid studentId, Guid? teacherId);
+        Task<AdminUserDto> AssignTeacherAsync(Guid studentId, Guid? teacherId, Guid actingAdminId);
     }
 }

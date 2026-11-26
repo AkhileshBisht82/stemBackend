@@ -2,13 +2,22 @@ namespace STEMApp.Core.Enums
 {
     public enum UserRole
     {
-        student = 0,
+        Student = 0,
         Parent = 1,
         Teacher = 2,
-        Admin = 3
+        Admin = 3,
+
+        /// <summary>
+        /// A school-scoped administrator. Has the same management capabilities as
+        /// <see cref="Admin"/> but is restricted to users belonging to their own
+        /// <see cref="Entities.User.SchoolName"/>. Must have SchoolName set.
+        /// </summary>
+        SchoolAdmin = 4,
+        CourseAdmin = 5,
+        SuperAdmin = 6
     }
 
-    public enum KitType
+    public enum KitType  
     {
         Mechanical = 0,
         SmartMotor = 1,

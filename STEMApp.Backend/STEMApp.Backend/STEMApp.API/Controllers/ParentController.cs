@@ -46,7 +46,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpGet("invitations")]
-        [Authorize(Roles = nameof(UserRole.student))]
+        [Authorize(Roles = nameof(UserRole.Student))]
         [ProducesResponseType(typeof(IReadOnlyList<ParentLinkRequestResponseDto>), 200)]
         public async Task<IActionResult> GetPendingInvitations()
         {
@@ -54,7 +54,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpPost("invitations/{id:guid}/accept")]
-        [Authorize(Roles = nameof(UserRole.student))]
+        [Authorize(Roles = nameof(UserRole.Student))]
         [ProducesResponseType(typeof(ParentLinkRequestResponseDto), 200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
@@ -64,7 +64,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpPost("invitations/{id:guid}/reject")]
-        [Authorize(Roles = nameof(UserRole.student))]
+        [Authorize(Roles = nameof(UserRole.Student))]
         [ProducesResponseType(typeof(ParentLinkRequestResponseDto), 200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]

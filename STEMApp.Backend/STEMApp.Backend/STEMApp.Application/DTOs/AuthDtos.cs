@@ -22,7 +22,7 @@ namespace STEMApp.Application.DTOs
         public string? SchoolName { get; set; }
         [MaxLength(500)]
         public string? SchoolAddress { get; set; }
-        public UserRole Role { get; set; } = UserRole.student;
+        public UserRole Role { get; set; } = UserRole.Student;
         public Guid? ParentId { get; set; }
         public Guid? TeacherId { get; set; }
     }

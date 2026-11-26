@@ -207,7 +207,7 @@ namespace STEMApp.Infrastructure.Data
                 FullName = "Alex Student",
                 Email = "demo.student@example.com",
                 PasswordHash = HashPassword(demoPassword),
-                Role = UserRole.student,
+                Role = UserRole.Student,
                 Age = 10,
                 ParentId = parent.Id,
                 ParentalConsentGiven = true,
@@ -219,7 +219,7 @@ namespace STEMApp.Infrastructure.Data
                 FullName = "Sam Student",
                 Email = "demo.student2@example.com",
                 PasswordHash = HashPassword(demoPassword),
-                Role = UserRole.student,
+                Role = UserRole.Student,
                 Age = 11,
                 IsEmailVerified = true
             });

@@ -31,7 +31,7 @@ namespace STEMApp.Application.Services
             var students = await _uow.Users.FindAsync(u => u.Email.ToLower() == request.StudentEmail.ToLower());
             var student = students.FirstOrDefault()
                 ?? throw new KeyNotFoundException("No student account found with that email.");
-            if (student.Role != UserRole.student)
+            if (student.Role != UserRole.Student)
                 throw new InvalidOperationException("The specified account is not a student account.");
 
             if (student.ParentId.HasValue && student.ParentId != parent.Id)
