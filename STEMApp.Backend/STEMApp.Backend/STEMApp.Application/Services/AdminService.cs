@@ -1,23 +1,44 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using STEMApp.Application.DTOs;
 using STEMApp.Application.Interfaces;
 using STEMApp.Core.Entities;
 using STEMApp.Core.Enums;
 using STEMApp.Core.Interfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace STEMApp.Application.Services
 {
     public sealed class AdminService : IAdminService
     {
         private readonly IUnitOfWork _uow;
+  
 
         public AdminService(IUnitOfWork uow)
         {
             _uow = uow;
+            
 
+        }
+        private static readonly UserRole[] SchoolAdminManageable =
+    { UserRole.Student, UserRole.Teacher, UserRole.Parent };
+        private static readonly UserRole[] AdminRoles =
+{
+    UserRole.Admin, UserRole.SchoolAdmin, UserRole.CourseAdmin, UserRole.SuperAdmin
+};
+
+        public async Task<IReadOnlyList<AdminUserDto>> GetAdminUsersAsync(Guid actingAdminId)
+        {
+            var actingAdmin = await GetRequiredUserAsync(actingAdminId);
+
+            if (actingAdmin.Role != UserRole.Admin && actingAdmin.Role != UserRole.SuperAdmin)
+                throw new UnauthorizedAccessException("Only Admin and SuperAdmin can view this list.");
+
+            var users = await _uow.Users.FindAsync(u => AdminRoles.Contains(u.Role));
+
+            return users.OrderBy(u => u.CreatedAt).Select(ToDto).ToArray();
         }
 
         public async Task<IReadOnlyList<AdminUserListItemDto>> GetUsersAsync(Guid actingAdminId)
@@ -51,6 +72,32 @@ namespace STEMApp.Application.Services
             return students.OrderBy(user => user.FullName).Select(ToDto).ToArray();
         }
 
+        // public async Task<AdminUserDto?> GetUserAsync(Guid userId, Guid actingAdminId, UserRole actingRole)
+        // {
+        //    var actingAdmin = await GetRequiredUserAsync(actingAdminId);
+        //    var user = await _uow.Users.GetByIdAsync(userId);
+        //     if (user == null)
+        //  return null;
+
+        //     EnsureSchoolAdminCanAccess(actingAdmin, user);
+        //    return ToDto(user);
+        // }
+
+        public async Task<IReadOnlyList<AdminUserListItemDto>> GetUsersByRoleAsync(UserRole role, Guid actingAdminId)
+        {
+            var actingAdmin = await GetRequiredUserAsync(actingAdminId);
+
+            // null = no school restriction (Admin / SuperAdmin)
+            string? school = actingAdmin.Role == UserRole.SchoolAdmin
+                ? RequireSchoolAdminSchool(actingAdmin)
+                : null;
+
+            var users = await _uow.Users.FindAsync(u =>
+                u.Role == role && (school == null || u.SchoolName == school));
+
+            return users.OrderBy(u => u.CreatedAt).Select(ToListItemDto).ToArray();
+        }
+
         public async Task<AdminUserDto?> GetUserAsync(Guid userId, Guid actingAdminId)
         {
             var actingAdmin = await GetRequiredUserAsync(actingAdminId);
@@ -58,9 +105,18 @@ namespace STEMApp.Application.Services
             if (user == null)
                 return null;
 
-            EnsureSchoolAdminCanAccess(actingAdmin, user);
+            EnsureSchoolAdminCanAccess(actingAdmin, user);   // role comes from the DB, not the caller
             return ToDto(user);
         }
+
+        public async Task<AdminUserDto?> GetCurrentAdminAsync(Guid actingAdminId)
+        {
+            var admin = await _uow.Users.GetByIdAsync(actingAdminId);
+            return admin == null ? null : ToDto(admin);
+        }
+
+
+
 
         public async Task ChangeUserRoleAsync(Guid userId, UserRole role, Guid actingAdminId)
         {
@@ -131,7 +187,8 @@ namespace STEMApp.Application.Services
 
             return ToDto(student);
         }
-
+     
+      
         private async Task<User> GetRequiredUserAsync(Guid userId)
         {
             return await _uow.Users.GetByIdAsync(userId)
@@ -199,5 +256,60 @@ namespace STEMApp.Application.Services
                 CreatedAt = user.CreatedAt
             };
         }
+        // ------------------------------------------------------------------------------------------------------------//
+        public async Task<AdminUserDto> CreateUserAsync(CreateAdminUserRequestDto request, Guid actingAdminId)
+        {
+
+            if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
+                throw new ArgumentException("Password must be at least 8 characters.");
+            if (!Enum.IsDefined(request.Role))
+                throw new ArgumentException("The requested role is invalid.");
+            if (string.IsNullOrWhiteSpace(request.FullName) || string.IsNullOrWhiteSpace(request.Email))
+                throw new ArgumentException("Full name and email are required.");
+
+            var actingAdmin = await GetRequiredUserAsync(actingAdminId);
+            var email = request.Email.Trim().ToLowerInvariant();
+            string? schoolName = request.SchoolName?.Trim();
+
+            if (actingAdmin.Role == UserRole.SchoolAdmin)
+            {
+                if (request.Role == UserRole.Admin || request.Role == UserRole.SchoolAdmin)
+                    throw new InvalidOperationException("School administrators cannot create administrator accounts.");
+
+                // Force tenant: ignore whatever school the request carries
+                schoolName = RequireSchoolAdminSchool(actingAdmin);
+            }
+            else if (request.Role == UserRole.SchoolAdmin && string.IsNullOrWhiteSpace(schoolName))
+            {
+                throw new ArgumentException("A school administrator must belong to a school.");
+            }
+
+            var existing = await _uow.Users.FindAsync(u => u.Email == email);
+            if (existing.Count > 0)
+                throw new InvalidOperationException("A user with this email already exists.");
+
+           
+
+            var user = new User
+            {
+                Id = Guid.NewGuid(),
+                FullName = request.FullName.Trim(),
+                Email = email,
+                PasswordHash = UserPasswordHasher.Hash(request.Password), // see note below
+                PhoneNumber = request.PhoneNumber,
+                SchoolName = schoolName,
+                SchoolAddress = request.SchoolAddress,
+                Age = request.Age,
+                Role = request.Role,
+               
+                IsEmailVerified = false,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _uow.Users.AddAsync(user);
+            await _uow.SaveChangesAsync();
+            return ToDto(user);
+        }
+
     }
 }

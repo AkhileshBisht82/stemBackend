@@ -40,6 +40,7 @@ builder.Services.AddSwaggerGen(c =>
     {
         [new OpenApiSecuritySchemeReference("Bearer", document, null)] = new List<string>()
     });
+    c.OperationFilter<BearerAuthOperationFilter>();
 });
 
 // JWT Authentication
@@ -131,6 +132,7 @@ using (var scope = app.Services.CreateScope())
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "STEM App API v1");
         c.RoutePrefix = "swagger"; // https://localhost:xxxx/swagger
+        c.ConfigObject.PersistAuthorization = true;
     });
 //}
 

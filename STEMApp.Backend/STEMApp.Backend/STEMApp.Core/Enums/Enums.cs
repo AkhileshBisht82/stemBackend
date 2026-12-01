@@ -16,6 +16,11 @@ namespace STEMApp.Core.Enums
         CourseAdmin = 5,
         SuperAdmin = 6
     }
+    public static class Roles
+    {
+        public const string AdminGroup = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin"; // other endpoints
+        public const string TopAdmins = "Admin,SuperAdmin";                         // this list only
+    }
 
     public enum KitType  
     {

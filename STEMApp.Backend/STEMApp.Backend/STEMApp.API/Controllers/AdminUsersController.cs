@@ -1,34 +1,38 @@
-using System;
-using System.Collections.Generic;
-using System.Security.Claims;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using STEMApp.Application.DTOs;
 using STEMApp.Application.Interfaces;
+using STEMApp.Core.Entities;
 using STEMApp.Core.Enums;
+using System;
+using System.Collections.Generic;
+using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace STEMApp.API.Controllers
 {
     [ApiController]
     [Route("api/admin/users")]
-    [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.SchoolAdmin)}")]
+    [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
     [Produces("application/json")]
     public sealed class AdminUsersController : ControllerBase
     {
         private readonly IAdminService _adminService;
 
+
         public AdminUsersController(IAdminService adminService)
         {
             _adminService = adminService;
         }
+       
+        //-------------------------------------------------------------------------------------//
 
-        [HttpGet]
-        [ProducesResponseType(typeof(IReadOnlyList<AdminUserListItemDto>), 200)]
-        public async Task<IActionResult> GetUsers()
-        {
-            return Ok(await _adminService.GetUsersAsync(GetUserId()));
-        }
+        //[HttpGet]
+        //[ProducesResponseType(typeof(IReadOnlyList<AdminUserListItemDto>), 200)]
+        //public async Task<IActionResult> GetUsers()
+        //{
+        //    return Ok(await _adminService.GetUsersAsync(GetUserId()));
+        //}
 
         [HttpGet("students/by-school")]
         [ProducesResponseType(typeof(IReadOnlyList<AdminUserDto>), 200)]
@@ -48,26 +52,28 @@ namespace STEMApp.API.Controllers
             }
         }
 
-        [HttpGet("{userId:guid}")]
-        [ProducesResponseType(typeof(AdminUserDto), 200)]
-        [ProducesResponseType(404)]
-        public async Task<IActionResult> GetUser(Guid userId)
-        {
-            try
-            {
-                var user = await _adminService.GetUserAsync(userId, GetUserId());
-                return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-        }
+        //[HttpGet("{userId:guid}")]
+        //[Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
+        ////[ProducesResponseType(typeof(AdminUserDto), 200)]
+        ////[ProducesResponseType(404)]
+        //public async Task<IActionResult> GetUser()
+        //{
+        //    try
+        //    {
+        //        var user = await _adminService.GetUserAsync( GetUserId(),GetUserRole());
+        //        return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
+        //    }
+        //    catch (KeyNotFoundException ex)
+        //    {
+        //        return NotFound(new { message = ex.Message });
+        //    }
+        //}
 
         [HttpPut("{userId:guid}/role")]
         [ProducesResponseType(204)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
+        [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
         public async Task<IActionResult> ChangeUserRole(Guid userId, [FromBody] ChangeUserRoleRequest request)
         {
             try
@@ -93,6 +99,7 @@ namespace STEMApp.API.Controllers
         [ProducesResponseType(204)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
+        [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
         public async Task<IActionResult> DeleteUser(Guid userId)
         {
             try
@@ -134,10 +141,60 @@ namespace STEMApp.API.Controllers
             }
         }
 
+       
         private Guid GetUserId()
         {
             var claim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");
             return Guid.Parse(claim!.Value);
+        }
+        //--------------------------------------------------------------------------------------------------//
+        [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
+        [HttpGet("by-role/{role}")]
+        public async Task<IActionResult> GetByRole(UserRole role)
+        {
+            var actingAdminId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return Ok(await _adminService.GetUsersByRoleAsync(role, actingAdminId));
+        }
+        protected UserRole GetUserRole()
+        {
+            var value = User.FindFirst(ClaimTypes.Role)?.Value;
+
+            if (!Enum.TryParse<UserRole>(value, out var role) || !Enum.IsDefined(role))
+                throw new UnauthorizedAccessException("Invalid or missing role claim.");
+
+            return role;
+        }
+
+        [Authorize(Roles = "Admin,SuperAdmin")]
+        [HttpGet("admins")]
+        [ProducesResponseType(typeof(IReadOnlyList<AdminUserDto>), 200)]
+        public async Task<IActionResult> GetAdminUsers()
+        {
+            var users = await _adminService.GetAdminUsersAsync(GetUserId());
+            return Ok(users);
+        }
+
+
+        [HttpGet("me")]
+       
+        public async Task<IActionResult> GetUser()
+        {
+            var user = await _adminService.GetCurrentAdminAsync(GetUserId());
+            return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
+        }
+
+
+        [HttpPost("users")]
+        public async Task<IActionResult> CreateUser([FromBody] CreateAdminUserRequestDto request)
+        {
+            try
+            {
+                var created = await _adminService.CreateUserAsync(request, GetUserId());
+                return CreatedAtAction(nameof(GetUser), new { userId = created.Id }, created);
+            }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (KeyNotFoundException) { return NotFound(); }
+            catch (InvalidOperationException ex) { return Conflict(ex.Message); }
         }
     }
 }
