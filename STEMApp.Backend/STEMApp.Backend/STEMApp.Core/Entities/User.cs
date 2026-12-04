@@ -11,6 +11,8 @@ namespace STEMApp.Core.Entities
         public string? PhoneNumber { get; set; }
         public string? SchoolName { get; set; }
         public string? SchoolAddress { get; set; }
+        public Guid? SchoolId { get; set; }
+        public School? School { get; set; }
         public string PasswordHash { get; set; } = string.Empty;
         public UserRole Role { get; set; } = UserRole.Student;
         public int? Age { get; set; }
@@ -25,6 +27,7 @@ namespace STEMApp.Core.Entities
         public User? Parent { get; set; }
         public Guid? TeacherId { get; set; }
         public User? Teacher { get; set; }
+
 
         // Navigation
         public ICollection<User> Children { get; set; } = new List<User>();

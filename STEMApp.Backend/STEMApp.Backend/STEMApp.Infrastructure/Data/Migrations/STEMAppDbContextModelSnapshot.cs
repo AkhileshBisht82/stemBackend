@@ -401,6 +401,55 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.ToTable("Courses");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.CourseReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int")
+                        .HasAnnotation("Range", new[] { 1, 5 });
+
+                    b.Property<DateTime>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("StudentId", "CourseId", "ReviewedByUserId")
+                        .IsUnique();
+
+                    b.ToTable("CourseReviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_CourseReviews_Rating_Range", "[Rating] >= 1 AND [Rating] <= 5");
+                        });
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.InstructionStep", b =>
                 {
                     b.Property<Guid>("Id")
@@ -948,6 +997,41 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.ToTable("RolePermissions", "identity");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.School", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Schools");
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.StudentCourseAccess", b =>
                 {
                     b.Property<Guid>("Id")
@@ -985,6 +1069,54 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("StudentCourseAccesses");
+                });
+
+            modelBuilder.Entity("STEMApp.Core.Entities.TeacherStudentAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("AssignedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("TeacherId");
+
+                    b.HasIndex("StudentId", "TeacherId")
+                        .IsUnique();
+
+                    b.ToTable("TeacherStudentAssignments");
                 });
 
             modelBuilder.Entity("STEMApp.Core.Entities.User", b =>
@@ -1050,6 +1182,9 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<Guid?>("SchoolId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SchoolName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -1066,6 +1201,8 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.HasIndex("ParentId");
+
+                    b.HasIndex("SchoolId");
 
                     b.HasIndex("TeacherId");
 
@@ -1297,6 +1434,33 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("Kit");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.CourseReview", b =>
+                {
+                    b.HasOne("STEMApp.Core.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("STEMApp.Core.Entities.User", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("STEMApp.Core.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("ReviewedByUser");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.InstructionStep", b =>
                 {
                     b.HasOne("STEMApp.Core.Entities.BuildingModel", "BuildingModel")
@@ -1450,11 +1614,51 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.TeacherStudentAssignment", b =>
+                {
+                    b.HasOne("STEMApp.Core.Entities.User", "AssignedByUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("STEMApp.Core.Entities.School", "School")
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("STEMApp.Core.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("STEMApp.Core.Entities.User", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssignedByUser");
+
+                    b.Navigation("School");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Teacher");
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.User", b =>
                 {
                     b.HasOne("STEMApp.Core.Entities.User", "Parent")
                         .WithMany("Children")
                         .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("STEMApp.Core.Entities.School", "School")
+                        .WithMany("Users")
+                        .HasForeignKey("SchoolId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("STEMApp.Core.Entities.User", "Teacher")
@@ -1463,6 +1667,8 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Parent");
+
+                    b.Navigation("School");
 
                     b.Navigation("Teacher");
                 });
@@ -1587,6 +1793,11 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("Assignments");
 
                     b.Navigation("RolePermissions");
+                });
+
+            modelBuilder.Entity("STEMApp.Core.Entities.School", b =>
+                {
+                    b.Navigation("Users");
                 });
 
             modelBuilder.Entity("STEMApp.Core.Entities.User", b =>

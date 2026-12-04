@@ -52,6 +52,24 @@ namespace STEMApp.API.Controllers
             }
         }
 
+        [HttpGet("teachers/by-school")]
+        [ProducesResponseType(typeof(IReadOnlyList<AdminUserDto>), 200)]
+        [ProducesResponseType(400)]
+        public async Task<IActionResult> GetTeachersBySchool([FromQuery] string schoolName)
+        {
+            if (string.IsNullOrWhiteSpace(schoolName))
+                return BadRequest(new { message = "schoolName is required." });
+
+            try
+            {
+                return Ok(await _adminService.GetTeachersBySchoolAsync(schoolName, GetUserId()));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         //[HttpGet("{userId:guid}")]
         //[Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
         ////[ProducesResponseType(typeof(AdminUserDto), 200)]
@@ -69,8 +87,8 @@ namespace STEMApp.API.Controllers
         //    }
         //}
 
-        [HttpPut("{userId:guid}/role")]
-        [ProducesResponseType(204)]
+        [HttpPut("{userId:guid}")]
+        [ProducesResponseType(typeof(AdminUserDto), 200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
         [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
@@ -78,8 +96,8 @@ namespace STEMApp.API.Controllers
         {
             try
             {
-                await _adminService.ChangeUserRoleAsync(userId, request.Role, GetUserId());
-                return NoContent();
+                var updated = await _adminService.ChangeUserRoleAsync(userId, request, GetUserId());
+                return Ok(updated);
             }
             catch (KeyNotFoundException ex)
             {
@@ -184,17 +202,29 @@ namespace STEMApp.API.Controllers
         }
 
 
+        /// <summary>
+        /// Creates an administrator account (Admin, SchoolAdmin, or CourseAdmin).
+        /// Only a SuperAdmin or Admin may call this endpoint. Required fields depend on the
+        /// requested role: SchoolAdmin additionally requires schoolName.
+        /// </summary>
+        [Authorize(Roles = "SuperAdmin,Admin")]
         [HttpPost("users")]
+        [ProducesResponseType(typeof(AdminUserDto), 201)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(401)]
+        [ProducesResponseType(403)]
+        [ProducesResponseType(409)]
         public async Task<IActionResult> CreateUser([FromBody] CreateAdminUserRequestDto request)
         {
             try
             {
-                var created = await _adminService.CreateUserAsync(request, GetUserId());
+                var created = await _adminService.CreateAdminUserAsync(request, GetUserId());
                 return CreatedAtAction(nameof(GetUser), new { userId = created.Id }, created);
             }
-            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
             catch (KeyNotFoundException) { return NotFound(); }
-            catch (InvalidOperationException ex) { return Conflict(ex.Message); }
+            catch (UnauthorizedAccessException ex) { return Forbid(ex.Message); }
+            catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
         }
     }
 }

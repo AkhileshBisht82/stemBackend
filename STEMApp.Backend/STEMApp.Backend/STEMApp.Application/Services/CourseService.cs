@@ -247,12 +247,14 @@ namespace STEMApp.Application.Services
             return true;
         }
 
-        public async Task<StudentCourseAccessDto> GrantCourseAccessAsync(Guid adminId, GrantCourseAccessRequest request)
+        public async Task<StudentCourseAccessDto> GrantCourseAccessAsync(Guid actingUserId, GrantCourseAccessRequest request)
         {
             var student = await _uow.Users.GetByIdAsync(request.StudentId)
                 ?? throw new KeyNotFoundException("Student account not found.");
             if (student.Role != Core.Enums.UserRole.Student)
                 throw new InvalidOperationException("Course access can only be granted to student accounts.");
+
+            await EnsureCanActOnStudentAsync(actingUserId, student);
 
             var course = await _uow.Courses.GetByIdAsync(request.CourseId)
                 ?? throw new KeyNotFoundException("Course not found.");
@@ -266,7 +268,7 @@ namespace STEMApp.Application.Services
                 {
                     StudentId = request.StudentId,
                     CourseId = request.CourseId,
-                    GrantedByAdminId = adminId,
+                    GrantedByAdminId = actingUserId,
                     GrantedAt = DateTime.UtcNow
                 };
                 await _uow.StudentCourseAccesses.AddAsync(access2);
@@ -283,8 +285,12 @@ namespace STEMApp.Application.Services
             };
         }
 
-        public async Task<bool> RevokeCourseAccessAsync(Guid studentId, Guid courseId)
+        public async Task<bool> RevokeCourseAccessAsync(Guid actingUserId, Guid studentId, Guid courseId)
         {
+            var student = await _uow.Users.GetByIdAsync(studentId)
+                ?? throw new KeyNotFoundException("Student account not found.");
+            await EnsureCanActOnStudentAsync(actingUserId, student);
+
             var existing = await _uow.StudentCourseAccesses.FindAsync(access =>
                 access.StudentId == studentId && access.CourseId == courseId);
             var access = existing.FirstOrDefault();
@@ -295,8 +301,12 @@ namespace STEMApp.Application.Services
             return true;
         }
 
-        public async Task<IReadOnlyList<StudentCourseAccessDto>> GetStudentCourseAccessAsync(Guid studentId)
+        public async Task<IReadOnlyList<StudentCourseAccessDto>> GetStudentCourseAccessAsync(Guid actingUserId, Guid studentId)
         {
+            var student = await _uow.Users.GetByIdAsync(studentId)
+                ?? throw new KeyNotFoundException("Student account not found.");
+            await EnsureCanActOnStudentAsync(actingUserId, student);
+
             var accesses = await _uow.StudentCourseAccesses.FindAsync(access => access.StudentId == studentId);
             var result = new List<StudentCourseAccessDto>();
             foreach (var access in accesses.OrderByDescending(a => a.GrantedAt))
@@ -314,10 +324,27 @@ namespace STEMApp.Application.Services
             return result;
         }
 
+        /// <summary>
+        /// Ensures the acting user is allowed to assign/revoke/review courses for the given student.
+        /// Admin/SchoolAdmin/CourseAdmin/SuperAdmin are unrestricted; a Teacher is restricted to
+        /// students directly assigned to them via <see cref="Core.Entities.User.TeacherId"/>.
+        /// </summary>
+        private async Task EnsureCanActOnStudentAsync(Guid actingUserId, Core.Entities.User student)
+        {
+            var actingUser = await _uow.Users.GetByIdAsync(actingUserId)
+                ?? throw new KeyNotFoundException("Acting user not found.");
+
+            if (actingUser.Role == Core.Enums.UserRole.Teacher)
+            {
+                if (student.TeacherId != actingUserId)
+                    throw new InvalidOperationException("You can only manage courses for your own students.");
+            }
+        }
+
+
         public async Task<IReadOnlyList<CourseDto>> GetAccessibleCoursesForStudentAsync(Guid studentId)
         {
             var freeCourses = await _uow.Courses.FindAsync(c => c.IsActive && c.IsFree);
-
             var grants = await _uow.StudentCourseAccesses.FindAsync(access => access.StudentId == studentId);
             var grantedCourseIds = grants.Select(g => g.CourseId).ToHashSet();
 
@@ -336,6 +363,95 @@ namespace STEMApp.Application.Services
                 .OrderBy(c => c.SortOrder);
 
             return combined.Select(MapToDto).ToList();
+        }
+
+        public async Task<CourseReviewDto> SubmitCourseReviewAsync(Guid reviewerId, SubmitCourseReviewRequest request)
+        {
+            var student = await _uow.Users.GetByIdAsync(request.StudentId)
+                ?? throw new KeyNotFoundException("Student account not found.");
+            if (student.Role != Core.Enums.UserRole.Student)
+                throw new InvalidOperationException("Reviews can only be submitted for student accounts.");
+
+            await EnsureCanActOnStudentAsync(reviewerId, student);
+
+            var course = await _uow.Courses.GetByIdAsync(request.CourseId)
+                ?? throw new KeyNotFoundException("Course not found.");
+
+            var reviewer = await _uow.Users.GetByIdAsync(reviewerId)
+                ?? throw new KeyNotFoundException("Reviewer account not found.");
+
+            var existing = (await _uow.CourseReviews.FindAsync(r =>
+                r.StudentId == request.StudentId &&
+                r.CourseId == request.CourseId &&
+                r.ReviewedByUserId == reviewerId)).FirstOrDefault();
+
+            if (existing == null)
+            {
+                existing = new Core.Entities.CourseReview
+                {
+                    StudentId = request.StudentId,
+                    CourseId = request.CourseId,
+                    ReviewedByUserId = reviewerId,
+                    Rating = request.Rating,
+                    Comment = request.Comment,
+                    ReviewedAt = DateTime.UtcNow
+                };
+                await _uow.CourseReviews.AddAsync(existing);
+            }
+            else
+            {
+                existing.Rating = request.Rating;
+                existing.Comment = request.Comment;
+                existing.ReviewedAt = DateTime.UtcNow;
+                existing.UpdatedAt = DateTime.UtcNow;
+                await _uow.CourseReviews.UpdateAsync(existing);
+            }
+
+            await _uow.SaveChangesAsync();
+
+            return new CourseReviewDto
+            {
+                Id = existing.Id,
+                StudentId = existing.StudentId,
+                CourseId = existing.CourseId,
+                CourseTitle = course.Title,
+                ReviewedByUserId = existing.ReviewedByUserId,
+                ReviewedByName = reviewer.FullName,
+                Rating = existing.Rating,
+                Comment = existing.Comment,
+                ReviewedAt = existing.ReviewedAt
+            };
+        }
+
+        public async Task<IReadOnlyList<CourseReviewDto>> GetCourseReviewsAsync(Guid actingUserId, Guid studentId, Guid? courseId = null)
+        {
+            var student = await _uow.Users.GetByIdAsync(studentId)
+                ?? throw new KeyNotFoundException("Student account not found.");
+            await EnsureCanActOnStudentAsync(actingUserId, student);
+
+            var reviews = courseId.HasValue
+                ? await _uow.CourseReviews.FindAsync(r => r.StudentId == studentId && r.CourseId == courseId.Value)
+                : await _uow.CourseReviews.FindAsync(r => r.StudentId == studentId);
+
+            var result = new List<CourseReviewDto>();
+            foreach (var review in reviews.OrderByDescending(r => r.ReviewedAt))
+            {
+                var course = await _uow.Courses.GetByIdAsync(review.CourseId);
+                var reviewer = await _uow.Users.GetByIdAsync(review.ReviewedByUserId);
+                result.Add(new CourseReviewDto
+                {
+                    Id = review.Id,
+                    StudentId = review.StudentId,
+                    CourseId = review.CourseId,
+                    CourseTitle = course?.Title ?? "Unknown",
+                    ReviewedByUserId = review.ReviewedByUserId,
+                    ReviewedByName = reviewer?.FullName ?? "Unknown",
+                    Rating = review.Rating,
+                    Comment = review.Comment,
+                    ReviewedAt = review.ReviewedAt
+                });
+            }
+            return result;
         }
     }
 }

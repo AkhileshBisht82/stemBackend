@@ -41,6 +41,7 @@ namespace STEMApp.Application.Services
             }
 
             if (request.Role == UserRole.Student
+                && !request.SchoolId.HasValue
                 && (string.IsNullOrWhiteSpace(request.SchoolName) || string.IsNullOrWhiteSpace(request.SchoolAddress)))
                 throw new InvalidOperationException("School name and school address are required for student registration.");
 
@@ -68,13 +69,21 @@ namespace STEMApp.Application.Services
                 teacherId = teacher.Id;
             }
 
+            School? school = null;
+            if (request.SchoolId.HasValue)
+            {
+                school = await _uow.Schools.GetByIdAsync(request.SchoolId.Value)
+                    ?? throw new InvalidOperationException("The specified school does not exist.");
+            }
+
             var user = new User
             {
                 FullName = request.FullName,
                 Email = request.Email.Trim().ToLowerInvariant(),
                 PhoneNumber = request.PhoneNumber,
-                SchoolName = string.IsNullOrWhiteSpace(request.SchoolName) ? null : request.SchoolName.Trim(),
-                SchoolAddress = string.IsNullOrWhiteSpace(request.SchoolAddress) ? null : request.SchoolAddress.Trim(),
+                SchoolId = school?.Id,
+                SchoolName = school != null ? school.Name : (string.IsNullOrWhiteSpace(request.SchoolName) ? null : request.SchoolName.Trim()),
+                SchoolAddress = school != null ? school.Address : (string.IsNullOrWhiteSpace(request.SchoolAddress) ? null : request.SchoolAddress.Trim()),
                 PasswordHash = UserPasswordHasher.Hash(request.Password),
                 Role = request.Role,
                 Age = request.Age,
@@ -129,6 +138,13 @@ namespace STEMApp.Application.Services
             return GenerateAuthResponse(user);
         }
 
+        public async Task SendVerificationCodeToUserAsync(Guid userId)
+        {
+            var user = await _uow.Users.GetByIdAsync(userId)
+                ?? throw new InvalidOperationException("User not found.");
+            await SendVerificationCodeAsync(user);
+        }
+
         public async Task ResendVerificationCodeAsync(ResendVerificationRequest request)
         {
             var user = await FindUserByEmailAsync(request.Email);
@@ -180,7 +196,8 @@ namespace STEMApp.Application.Services
                 IsEmailVerified = user.IsEmailVerified,
                 ParentalConsentGiven = user.ParentalConsentGiven,
                 TeacherId = user.TeacherId,
-                CreatedAt = user.CreatedAt
+                CreatedAt = user.CreatedAt,
+                SchoolId = user.SchoolId
             };
         }
 

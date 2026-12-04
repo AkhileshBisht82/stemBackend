@@ -18,6 +18,7 @@ namespace STEMApp.Application.DTOs
         public Guid? ParentId { get; set; }
         public Guid? TeacherId { get; set; }
         public DateTime CreatedAt { get; set; }
+         public Guid? SchoolId { get; set; }
     }
 
     public class AdminUserListItemDto
@@ -33,11 +34,19 @@ namespace STEMApp.Application.DTOs
     public class AssignTeacherRequest
     {
         public Guid? TeacherId { get; set; }
+        
     }
 
     public class ChangeUserRoleRequest
     {
         [EnumDataType(typeof(UserRole))]
         public UserRole Role { get; set; }
+
+        public string? FullName { get; set; }
+        public string? Email { get; set; }
+        public string? PhoneNumber { get; set; }
+        public string? SchoolName { get; set; }
+        public string? SchoolAddress { get; set; }
+        public int? Age { get; set; }
     }
 }

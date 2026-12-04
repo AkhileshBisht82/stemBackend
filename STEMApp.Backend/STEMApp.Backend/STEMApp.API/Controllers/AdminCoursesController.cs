@@ -83,6 +83,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpPost("access")]
+        [Authorize(Roles = Roles.CourseAssigners)]
         [ProducesResponseType(typeof(StudentCourseAccessDto), 200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
@@ -103,19 +104,88 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpDelete("access/{studentId:guid}/{courseId:guid}")]
+        [Authorize(Roles = Roles.CourseAssigners)]
         [ProducesResponseType(204)]
+        [ProducesResponseType(400)]
         [ProducesResponseType(404)]
         public async Task<IActionResult> RevokeCourseAccess(Guid studentId, Guid courseId)
         {
-            var revoked = await _courseService.RevokeCourseAccessAsync(studentId, courseId);
-            return revoked ? NoContent() : NotFound(new { message = "Course access grant not found." });
+            try
+            {
+                var revoked = await _courseService.RevokeCourseAccessAsync(GetUserId(), studentId, courseId);
+                return revoked ? NoContent() : NotFound(new { message = "Course access grant not found." });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         [HttpGet("access/{studentId:guid}")]
+        [Authorize(Roles = Roles.CourseAssigners)]
         [ProducesResponseType(typeof(IReadOnlyList<StudentCourseAccessDto>), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
         public async Task<IActionResult> GetStudentCourseAccess(Guid studentId)
         {
-            return Ok(await _courseService.GetStudentCourseAccessAsync(studentId));
+            try
+            {
+                return Ok(await _courseService.GetStudentCourseAccessAsync(GetUserId(), studentId));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost("reviews")]
+        [Authorize(Roles = Roles.CourseAssigners)]
+        [ProducesResponseType(typeof(CourseReviewDto), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> SubmitCourseReview([FromBody] SubmitCourseReviewRequest request)
+        {
+            try
+            {
+                return Ok(await _courseService.SubmitCourseReviewAsync(GetUserId(), request));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("reviews/{studentId:guid}")]
+        [Authorize(Roles = Roles.CourseAssigners)]
+        [ProducesResponseType(typeof(IReadOnlyList<CourseReviewDto>), 200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(404)]
+        public async Task<IActionResult> GetCourseReviews(Guid studentId, [FromQuery] Guid? courseId)
+        {
+            try
+            {
+                return Ok(await _courseService.GetCourseReviewsAsync(GetUserId(), studentId, courseId));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         private Guid GetUserId()

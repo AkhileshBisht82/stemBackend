@@ -135,4 +135,31 @@ namespace STEMApp.Application.DTOs
         public string CourseTitle { get; set; } = string.Empty;
         public DateTime GrantedAt { get; set; }
     }
+
+    public class SubmitCourseReviewRequest
+    {
+        [Required]
+        public Guid StudentId { get; set; }
+
+        [Required]
+        public Guid CourseId { get; set; }
+
+        [Range(1, 5)]
+        public int Rating { get; set; }
+
+        public string? Comment { get; set; }
+    }
+
+    public class CourseReviewDto
+    {
+        public Guid Id { get; set; }
+        public Guid StudentId { get; set; }
+        public Guid CourseId { get; set; }
+        public string CourseTitle { get; set; } = string.Empty;
+        public Guid ReviewedByUserId { get; set; }
+        public string ReviewedByName { get; set; } = string.Empty;
+        public int Rating { get; set; }
+        public string? Comment { get; set; }
+        public DateTime ReviewedAt { get; set; }
+    }
 }

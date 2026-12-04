@@ -12,6 +12,7 @@ namespace STEMApp.Application.Interfaces
         Task ResendVerificationCodeAsync(ResendVerificationRequest request);
         Task<AuthResponse> LoginAsync(LoginRequest request);
         Task<UserDto> GetCurrentUserAsync(Guid userId);
+        Task SendVerificationCodeToUserAsync(Guid userId);
     }
 
     public interface IEmailSender
@@ -47,10 +48,12 @@ namespace STEMApp.Application.Interfaces
         Task<LessonDto> CreateLessonAsync(CreateLessonRequest request);
         Task<LessonDto?> UpdateLessonAsync(Guid lessonId, UpdateLessonRequest request);
         Task<bool> DeleteLessonAsync(Guid lessonId);
-        Task<StudentCourseAccessDto> GrantCourseAccessAsync(Guid adminId, GrantCourseAccessRequest request);
-        Task<bool> RevokeCourseAccessAsync(Guid studentId, Guid courseId);
-        Task<IReadOnlyList<StudentCourseAccessDto>> GetStudentCourseAccessAsync(Guid studentId);
+        Task<StudentCourseAccessDto> GrantCourseAccessAsync(Guid actingUserId, GrantCourseAccessRequest request);
+        Task<bool> RevokeCourseAccessAsync(Guid actingUserId, Guid studentId, Guid courseId);
+        Task<IReadOnlyList<StudentCourseAccessDto>> GetStudentCourseAccessAsync(Guid actingUserId, Guid studentId);
         Task<IReadOnlyList<CourseDto>> GetAccessibleCoursesForStudentAsync(Guid studentId);
+        Task<CourseReviewDto> SubmitCourseReviewAsync(Guid reviewerId, SubmitCourseReviewRequest request);
+        Task<IReadOnlyList<CourseReviewDto>> GetCourseReviewsAsync(Guid actingUserId, Guid studentId, Guid? courseId = null);
     }
 
     public interface IProjectService

@@ -20,6 +20,7 @@ namespace STEMApp.Core.Enums
     {
         public const string AdminGroup = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin"; // other endpoints
         public const string TopAdmins = "Admin,SuperAdmin";                         // this list only
+        public const string CourseAssigners = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin,Teacher"; // can assign/review student courses
     }
 
     public enum KitType  

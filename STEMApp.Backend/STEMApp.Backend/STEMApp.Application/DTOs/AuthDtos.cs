@@ -22,6 +22,7 @@ namespace STEMApp.Application.DTOs
         public string? SchoolName { get; set; }
         [MaxLength(500)]
         public string? SchoolAddress { get; set; }
+        public Guid? SchoolId { get; set; }
         public UserRole Role { get; set; } = UserRole.Student;
         public Guid? ParentId { get; set; }
         public Guid? TeacherId { get; set; }
@@ -84,5 +85,6 @@ namespace STEMApp.Application.DTOs
         public bool ParentalConsentGiven { get; set; }
         public Guid? TeacherId { get; set; }
         public DateTime CreatedAt { get; set; }
+            public Guid? SchoolId { get; set; }
     }
 }
