@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 using STEMApp.Core.Entities;
+using STEMApp.Core.Enums;
 
 namespace STEMApp.Core.Interfaces
 {
@@ -13,7 +14,7 @@ namespace STEMApp.Core.Interfaces
         Task<IReadOnlyList<T>> FindAsync(Expression<Func<T, bool>> predicate);
         Task<T> AddAsync(T entity);
         Task UpdateAsync(T entity);
-        Task DeleteAsync(T entity); // soft delete
+        Task DeleteAsync(T entity);
         Task<bool> ExistsAsync(Guid id);
         Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
     }

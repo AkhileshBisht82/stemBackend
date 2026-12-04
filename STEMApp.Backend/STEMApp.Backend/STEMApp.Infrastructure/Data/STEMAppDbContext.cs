@@ -1,12 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using STEMApp.Core.Entities;
+using STEMApp.Core.Interfaces;
+using STEMApp.Infrastructure.Data.Configurations;
 
 namespace STEMApp.Infrastructure.Data
 {
     public class STEMAppDbContext : DbContext
     {
-        public STEMAppDbContext(DbContextOptions<STEMAppDbContext> options) : base(options)
+        private readonly ICurrentTenant _currentTenant;
+
+        public STEMAppDbContext(DbContextOptions<STEMAppDbContext> options, ICurrentTenant currentTenant) : base(options)
         {
+            _currentTenant = currentTenant;
         }
 
         public DbSet<User> Users => Set<User>();
@@ -22,19 +27,85 @@ namespace STEMApp.Infrastructure.Data
         public DbSet<BadgeEarned> BadgeEarneds => Set<BadgeEarned>();
         public DbSet<Classroom> Classrooms => Set<Classroom>();
         public DbSet<ClassroomStudent> ClassroomStudents => Set<ClassroomStudent>();
+        public DbSet<ParentStudentRelationship> ParentStudentRelationships => Set<ParentStudentRelationship>();
+        public DbSet<StudentCourseAccess> StudentCourseAccesses => Set<StudentCourseAccess>();
+        public DbSet<CourseReview> CourseReviews => Set<CourseReview>();
+        public DbSet<School> Schools => Set<School>();
+        public DbSet<TeacherStudentAssignment> TeacherStudentAssignments => Set<TeacherStudentAssignment>();
+
+        public DbSet<Organization> Organizations => Set<Organization>();
+        public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
+        public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+        public DbSet<Role> Roles => Set<Role>();
+        public DbSet<Permission> Permissions => Set<Permission>();
+        public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+        public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
+        public DbSet<Invitation> Invitations => Set<Invitation>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.ApplyConfiguration(new OrganizationConfiguration());
+            modelBuilder.ApplyConfiguration(new OrganizationMemberConfiguration());
+            modelBuilder.ApplyConfiguration(new AdminUserConfiguration(_currentTenant));
+            modelBuilder.ApplyConfiguration(new RoleConfiguration());
+            modelBuilder.ApplyConfiguration(new PermissionConfiguration());
+            modelBuilder.ApplyConfiguration(new RolePermissionConfiguration());
+            modelBuilder.ApplyConfiguration(new UserRoleAssignmentConfiguration());
+            modelBuilder.ApplyConfiguration(new InvitationConfiguration(_currentTenant));
+            modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
+            modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
 
             modelBuilder.Entity<User>(entity =>
             {
                 entity.HasIndex(user => user.Email).IsUnique();
                 entity.Property(user => user.Email).HasMaxLength(320).IsRequired();
                 entity.Property(user => user.FullName).HasMaxLength(100).IsRequired();
+                entity.Property(user => user.SchoolName).HasMaxLength(200);
+                entity.Property(user => user.SchoolAddress).HasMaxLength(500);
                 entity.HasOne(user => user.Parent)
                     .WithMany(user => user.Children)
                     .HasForeignKey(user => user.ParentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(user => user.Teacher)
+                    .WithMany(user => user.Students)
+                    .HasForeignKey(user => user.TeacherId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(user => user.School)
+                    .WithMany(school => school.Users)
+                    .HasForeignKey(user => user.SchoolId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<School>(entity =>
+            {
+                entity.HasIndex(school => school.Name).IsUnique();
+                entity.Property(school => school.Name).HasMaxLength(200).IsRequired();
+                entity.Property(school => school.Address).HasMaxLength(500);
+            });
+
+            modelBuilder.Entity<TeacherStudentAssignment>(entity =>
+            {
+                entity.HasIndex(a => new { a.StudentId, a.TeacherId }).IsUnique();
+                entity.Property(a => a.Subject).HasMaxLength(100);
+                entity.HasOne(a => a.School)
+                    .WithMany()
+                    .HasForeignKey(a => a.SchoolId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(a => a.Student)
+                    .WithMany()
+                    .HasForeignKey(a => a.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(a => a.Teacher)
+                    .WithMany()
+                    .HasForeignKey(a => a.TeacherId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(a => a.AssignedByUser)
+                    .WithMany()
+                    .HasForeignKey(a => a.AssignedByUserId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
@@ -71,6 +142,42 @@ namespace STEMApp.Infrastructure.Data
                 .WithMany(course => course.Lessons)
                 .HasForeignKey(lesson => lesson.CourseId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<StudentCourseAccess>(entity =>
+            {
+                entity.HasIndex(access => new { access.StudentId, access.CourseId }).IsUnique();
+                entity.HasOne(access => access.Student)
+                    .WithMany()
+                    .HasForeignKey(access => access.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(access => access.Course)
+                    .WithMany()
+                    .HasForeignKey(access => access.CourseId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(access => access.GrantedByAdmin)
+                    .WithMany()
+                    .HasForeignKey(access => access.GrantedByAdminId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<CourseReview>(entity =>
+            {
+                entity.HasIndex(review => new { review.StudentId, review.CourseId, review.ReviewedByUserId }).IsUnique();
+                entity.Property(review => review.Rating).HasAnnotation("Range", new[] { 1, 5 });
+                entity.ToTable(t => t.HasCheckConstraint("CK_CourseReviews_Rating_Range", "[Rating] >= 1 AND [Rating] <= 5"));
+                entity.HasOne(review => review.Student)
+                    .WithMany()
+                    .HasForeignKey(review => review.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(review => review.Course)
+                    .WithMany()
+                    .HasForeignKey(review => review.CourseId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(review => review.ReviewedByUser)
+                    .WithMany()
+                    .HasForeignKey(review => review.ReviewedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             modelBuilder.Entity<Project>()
                 .HasOne(project => project.User)
@@ -142,6 +249,19 @@ namespace STEMApp.Infrastructure.Data
                 entity.HasOne<User>()
                     .WithMany()
                     .HasForeignKey(membership => membership.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ParentStudentRelationship>(entity =>
+            {
+                entity.HasIndex(relationship => new { relationship.ParentUserId, relationship.StudentUserId }).IsUnique();
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(relationship => relationship.ParentUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(relationship => relationship.StudentUserId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }

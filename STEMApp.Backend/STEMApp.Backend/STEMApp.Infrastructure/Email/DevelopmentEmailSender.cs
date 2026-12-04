@@ -21,5 +21,15 @@ namespace STEMApp.Infrastructure.Email
                 expiresAt);
             return Task.CompletedTask;
         }
+
+        public Task SendParentLinkRequestAsync(string studentEmail, string studentFullName, string parentFullName)
+        {
+            _logger.LogInformation(
+                "Development parent link request for {StudentEmail} ({StudentFullName}) from parent {ParentFullName}",
+                studentEmail,
+                studentFullName,
+                parentFullName);
+            return Task.CompletedTask;
+        }
     }
 }

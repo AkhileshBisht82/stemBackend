@@ -121,8 +121,64 @@ namespace STEMApp.Infrastructure.Data
                     SortOrder = 2
                 };
 
+                var superBotRobot = new BuildingModel
+                {
+                    KitId = superBot.Id,
+                    Name = "SuperBot Walker",
+                    Description = "A walking robot built from the SuperBot 26-in-1 kit.",
+                    Category = "Robot",
+                    Difficulty = DifficultyLevel.Beginner,
+                    EstimatedMinutes = 30,
+                    StepCount = 20,
+                    IsFeatured = true,
+                    SortOrder = 1,
+                    ThumbnailUrl = "https://example.com/superbot-walker-thumb.jpg"
+                };
+
+                var smartRobotBuddy = new BuildingModel
+                {
+                    KitId = smartRobot.Id,
+                    Name = "Smart Robot Buddy",
+                    Description = "A friendly beginner robot for ScratchJr programming.",
+                    Category = "Robot",
+                    Difficulty = DifficultyLevel.Beginner,
+                    EstimatedMinutes = 20,
+                    StepCount = 15,
+                    IsFeatured = true,
+                    SortOrder = 1,
+                    ThumbnailUrl = "https://example.com/smart-robot-buddy-thumb.jpg"
+                };
+
                 await uow.BuildingModels.AddAsync(dino);
                 await uow.BuildingModels.AddAsync(car);
+                await uow.BuildingModels.AddAsync(superBotRobot);
+                await uow.BuildingModels.AddAsync(smartRobotBuddy);
+
+                // Sample steps for SuperBot Walker
+                for (int i = 1; i <= 3; i++)
+                {
+                    await uow.InstructionSteps.AddAsync(new InstructionStep
+                    {
+                        BuildingModelId = superBotRobot.Id,
+                        StepNumber = i,
+                        Title = $"Step {i}",
+                        Description = $"Assemble part group {i} of the SuperBot Walker.",
+                        ImageUrl = $"https://example.com/superbot-walker-step-{i}.jpg"
+                    });
+                }
+
+                // Sample steps for Smart Robot Buddy
+                for (int i = 1; i <= 3; i++)
+                {
+                    await uow.InstructionSteps.AddAsync(new InstructionStep
+                    {
+                        BuildingModelId = smartRobotBuddy.Id,
+                        StepNumber = i,
+                        Title = $"Step {i}",
+                        Description = $"Assemble part group {i} of the Smart Robot Buddy.",
+                        ImageUrl = $"https://example.com/smart-robot-buddy-step-{i}.jpg"
+                    });
+                }
 
                 // Sample steps for T-Rex
                 for (int i = 1; i <= 5; i++)
@@ -137,7 +193,7 @@ namespace STEMApp.Infrastructure.Data
                     });
                 }
 
-                // ===== Courses =====
+                // ===== Courses (interconnected with Kits via KitId) =====
                 var mechCourse = new Course
                 {
                     KitId = robotMaster.Id,
@@ -150,6 +206,20 @@ namespace STEMApp.Infrastructure.Data
                     IsFree = true,
                     SortOrder = 1,
                     ActivationCode = "MECH01"
+                };
+
+                var poweredCourse = new Course
+                {
+                    KitId = robotMaster.Id,
+                    Title = "Powered Machines",
+                    Description = "Motors, gear ratios and powered mechanisms.",
+                    Level = CourseLevel.Level2_PoweredMachines,
+                    Category = "Powered Machines",
+                    TotalLessons = 6,
+                    EstimatedHours = 4,
+                    IsFree = false,
+                    SortOrder = 2,
+                    ActivationCode = "POWR02"
                 };
 
                 var progCourse = new Course
@@ -166,10 +236,56 @@ namespace STEMApp.Infrastructure.Data
                     ActivationCode = "PROG03"
                 };
 
-                await uow.Courses.AddAsync(mechCourse);
-                await uow.Courses.AddAsync(progCourse);
+                var superBotMechCourse = new Course
+                {
+                    KitId = superBot.Id,
+                    Title = "SuperBot Mechanics Basics",
+                    Description = "Build the 26 pre-designed SuperBot models and learn core mechanics.",
+                    Level = CourseLevel.Level1_Mechanics,
+                    Category = "Mechanics",
+                    TotalLessons = 5,
+                    EstimatedHours = 2,
+                    IsFree = true,
+                    SortOrder = 1,
+                    ActivationCode = "SB-MECH01"
+                };
 
-                // Sample lessons
+                var superBotProgCourse = new Course
+                {
+                    KitId = superBot.Id,
+                    Title = "SuperBot Graphical Programming",
+                    Description = "Program the SuperBot using graphical, block-based coding.",
+                    Level = CourseLevel.Level3_Programming,
+                    Category = "Programming",
+                    TotalLessons = 6,
+                    EstimatedHours = 3,
+                    IsFree = false,
+                    SortOrder = 2,
+                    ActivationCode = "SB-PROG02"
+                };
+
+                var smartRobotCourse = new Course
+                {
+                    KitId = smartRobot.Id,
+                    Title = "Smart Robot ScratchJr Adventures",
+                    Description = "Beginner-friendly building and ScratchJr programming for younger kids.",
+                    Level = CourseLevel.Level1_Mechanics,
+                    Category = "Mechanics",
+                    TotalLessons = 5,
+                    EstimatedHours = 2,
+                    IsFree = true,
+                    SortOrder = 1,
+                    ActivationCode = "SRJ-MECH01"
+                };
+
+                await uow.Courses.AddAsync(mechCourse);
+                await uow.Courses.AddAsync(poweredCourse);
+                await uow.Courses.AddAsync(progCourse);
+                await uow.Courses.AddAsync(superBotMechCourse);
+                await uow.Courses.AddAsync(superBotProgCourse);
+                await uow.Courses.AddAsync(smartRobotCourse);
+
+                // Sample lessons for the Mechanics & Structure course (Robot Master)
                 for (int i = 1; i <= 3; i++)
                 {
                     await uow.Lessons.AddAsync(new Lesson
@@ -179,6 +295,76 @@ namespace STEMApp.Infrastructure.Data
                         Description = $"Introduction to mechanical principles - part {i}",
                         LessonNumber = i,
                         VideoDurationSeconds = 600 + i * 60,
+                        IsPreview = i == 1
+                    });
+                }
+
+                // Sample lessons for the Powered Machines course (Robot Master)
+                for (int i = 1; i <= 2; i++)
+                {
+                    await uow.Lessons.AddAsync(new Lesson
+                    {
+                        CourseId = poweredCourse.Id,
+                        Title = $"Lesson {i}: Gears and Motors",
+                        Description = $"Powered mechanisms fundamentals - part {i}",
+                        LessonNumber = i,
+                        VideoDurationSeconds = 540 + i * 60,
+                        IsPreview = i == 1
+                    });
+                }
+
+                // Sample lessons for the Scratch Programming course (Robot Master)
+                for (int i = 1; i <= 2; i++)
+                {
+                    await uow.Lessons.AddAsync(new Lesson
+                    {
+                        CourseId = progCourse.Id,
+                        Title = $"Lesson {i}: Scratch Fundamentals",
+                        Description = $"Loops, variables and sensors - part {i}",
+                        LessonNumber = i,
+                        VideoDurationSeconds = 660 + i * 60,
+                        IsPreview = i == 1
+                    });
+                }
+
+                // Sample lessons for the SuperBot Mechanics course
+                for (int i = 1; i <= 2; i++)
+                {
+                    await uow.Lessons.AddAsync(new Lesson
+                    {
+                        CourseId = superBotMechCourse.Id,
+                        Title = $"Lesson {i}: Building Your SuperBot",
+                        Description = $"Assembling the SuperBot kit - part {i}",
+                        LessonNumber = i,
+                        VideoDurationSeconds = 480 + i * 60,
+                        IsPreview = i == 1
+                    });
+                }
+
+                // Sample lessons for the SuperBot Programming course
+                for (int i = 1; i <= 2; i++)
+                {
+                    await uow.Lessons.AddAsync(new Lesson
+                    {
+                        CourseId = superBotProgCourse.Id,
+                        Title = $"Lesson {i}: Graphical Programming Basics",
+                        Description = $"Block-based coding for the SuperBot - part {i}",
+                        LessonNumber = i,
+                        VideoDurationSeconds = 540 + i * 60,
+                        IsPreview = i == 1
+                    });
+                }
+
+                // Sample lessons for the Smart Robot course
+                for (int i = 1; i <= 2; i++)
+                {
+                    await uow.Lessons.AddAsync(new Lesson
+                    {
+                        CourseId = smartRobotCourse.Id,
+                        Title = $"Lesson {i}: ScratchJr Basics",
+                        Description = $"Introductory programming for young learners - part {i}",
+                        LessonNumber = i,
+                        VideoDurationSeconds = 420 + i * 60,
                         IsPreview = i == 1
                     });
                 }
@@ -207,7 +393,7 @@ namespace STEMApp.Infrastructure.Data
                 FullName = "Alex Student",
                 Email = "demo.student@example.com",
                 PasswordHash = HashPassword(demoPassword),
-                Role = UserRole.Kid,
+                Role = UserRole.Student,
                 Age = 10,
                 ParentId = parent.Id,
                 ParentalConsentGiven = true,
@@ -219,7 +405,7 @@ namespace STEMApp.Infrastructure.Data
                 FullName = "Sam Student",
                 Email = "demo.student2@example.com",
                 PasswordHash = HashPassword(demoPassword),
-                Role = UserRole.Kid,
+                Role = UserRole.Student,
                 Age = 11,
                 IsEmailVerified = true
             });

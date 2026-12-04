@@ -7,6 +7,7 @@ namespace STEMApp.Application.Interfaces
     public interface IDashboardService
     {
         Task<StudentDashboardDto> GetStudentDashboardAsync(Guid studentId);
+        Task<StudentDashboardDto> GetStudentDashboardAsync(Guid requesterId, Guid studentId);
         Task<ParentDashboardDto> GetParentDashboardAsync(Guid parentId);
         Task<TeacherDashboardDto> GetTeacherDashboardAsync(Guid teacherId);
         Task<TeacherClassroomDto> CreateClassroomAsync(Guid teacherId, CreateClassroomRequest request);

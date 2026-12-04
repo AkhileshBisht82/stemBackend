@@ -19,6 +19,11 @@ namespace STEMApp.Core.Interfaces
         IRepository<BadgeEarned> BadgeEarneds { get; }
         IRepository<Classroom> Classrooms { get; }
         IRepository<ClassroomStudent> ClassroomStudents { get; }
+        IRepository<ParentStudentRelationship> ParentStudentRelationships { get; }
+        IRepository<StudentCourseAccess> StudentCourseAccesses { get; }
+        IRepository<CourseReview> CourseReviews { get; }
+        IRepository<School> Schools { get; }
+        IRepository<TeacherStudentAssignment> TeacherStudentAssignments { get; }
 
         Task<int> SaveChangesAsync();
     }

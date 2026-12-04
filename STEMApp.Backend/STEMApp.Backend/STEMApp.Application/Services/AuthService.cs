@@ -33,34 +33,63 @@ namespace STEMApp.Application.Services
 
         public async Task<RegistrationResponse> RegisterAsync(RegisterRequest request)
         {
-            if (request.Role == UserRole.Teacher)
-            {
-                var registrationCode = _config["TeacherRegistrationCode"];
-                if (string.IsNullOrWhiteSpace(registrationCode)
-                    || !string.Equals(request.TeacherRegistrationCode, registrationCode, StringComparison.Ordinal))
-                    throw new InvalidOperationException("A valid teacher registration code is required.");
-            }
-            else if (request.Role != UserRole.Kid && request.Role != UserRole.Parent)
+            if (request.Role != UserRole.Student
+                && request.Role != UserRole.Parent
+                && request.Role != UserRole.Teacher)
             {
                 throw new InvalidOperationException("Admin accounts must be provisioned outside public registration.");
             }
 
-            if (request.ParentId.HasValue)
-                throw new InvalidOperationException("Register the student first, then link the parent from the authenticated student account.");
+            if (request.Role == UserRole.Student
+                && !request.SchoolId.HasValue
+                && (string.IsNullOrWhiteSpace(request.SchoolName) || string.IsNullOrWhiteSpace(request.SchoolAddress)))
+                throw new InvalidOperationException("School name and school address are required for student registration.");
 
             var existing = await _uow.Users.FindAsync(u => u.Email.ToLower() == request.Email.ToLower());
             if (existing.Count > 0)
                 throw new InvalidOperationException("Email already registered.");
+
+            Guid? parentId = null;
+            if (request.Role == UserRole.Student && request.ParentId.HasValue)
+            {
+                var parent = await _uow.Users.GetByIdAsync(request.ParentId.Value);
+                if (parent == null || parent.Role != UserRole.Parent)
+                    throw new InvalidOperationException("Invalid parent specified.");
+
+                parentId = parent.Id;
+            }
+
+            Guid? teacherId = null;
+            if (request.Role == UserRole.Student && request.TeacherId.HasValue)
+            {
+                var teacher = await _uow.Users.GetByIdAsync(request.TeacherId.Value);
+                if (teacher == null || teacher.Role != UserRole.Teacher)
+                    throw new InvalidOperationException("Invalid teacher specified.");
+
+                teacherId = teacher.Id;
+            }
+
+            School? school = null;
+            if (request.SchoolId.HasValue)
+            {
+                school = await _uow.Schools.GetByIdAsync(request.SchoolId.Value)
+                    ?? throw new InvalidOperationException("The specified school does not exist.");
+            }
 
             var user = new User
             {
                 FullName = request.FullName,
                 Email = request.Email.Trim().ToLowerInvariant(),
                 PhoneNumber = request.PhoneNumber,
-                PasswordHash = HashPassword(request.Password),
+                SchoolId = school?.Id,
+                SchoolName = school != null ? school.Name : (string.IsNullOrWhiteSpace(request.SchoolName) ? null : request.SchoolName.Trim()),
+                SchoolAddress = school != null ? school.Address : (string.IsNullOrWhiteSpace(request.SchoolAddress) ? null : request.SchoolAddress.Trim()),
+                PasswordHash = UserPasswordHasher.Hash(request.Password),
                 Role = request.Role,
                 Age = request.Age,
-                ParentalConsentGiven = request.Role != UserRole.Kid
+                ParentId = parentId,
+                TeacherId = teacherId,
+                ParentalConsentGiven = request.Role != UserRole.Student
             };
 
             await _uow.Users.AddAsync(user);
@@ -109,6 +138,13 @@ namespace STEMApp.Application.Services
             return GenerateAuthResponse(user);
         }
 
+        public async Task SendVerificationCodeToUserAsync(Guid userId)
+        {
+            var user = await _uow.Users.GetByIdAsync(userId)
+                ?? throw new InvalidOperationException("User not found.");
+            await SendVerificationCodeAsync(user);
+        }
+
         public async Task ResendVerificationCodeAsync(ResendVerificationRequest request)
         {
             var user = await FindUserByEmailAsync(request.Email);
@@ -127,8 +163,14 @@ namespace STEMApp.Application.Services
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
             var users = await _uow.Users.FindAsync(u => u.Email == normalizedEmail);
             var user = users.FirstOrDefault();
-            if (user == null || !VerifyPassword(request.Password, user.PasswordHash))
+            if (user == null || !UserPasswordHasher.Verify(request.Password, user.PasswordHash))
                 throw new UnauthorizedAccessException("Invalid email or password.");
+            if (UserPasswordHasher.NeedsUpgrade(user.PasswordHash))
+            {
+                user.PasswordHash = UserPasswordHasher.Hash(request.Password);
+                await _uow.Users.UpdateAsync(user);
+                await _uow.SaveChangesAsync();
+            }
             if (!user.IsEmailVerified)
                 throw new UnauthorizedAccessException("Verify your email before logging in.");
 
@@ -146,12 +188,16 @@ namespace STEMApp.Application.Services
                 FullName = user.FullName,
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
+                SchoolName = user.SchoolName,
+                SchoolAddress = user.SchoolAddress,
                 Role = user.Role,
                 Age = user.Age,
                 AvatarUrl = user.AvatarUrl,
                 IsEmailVerified = user.IsEmailVerified,
                 ParentalConsentGiven = user.ParentalConsentGiven,
-                CreatedAt = user.CreatedAt
+                TeacherId = user.TeacherId,
+                CreatedAt = user.CreatedAt,
+                SchoolId = user.SchoolId
             };
         }
 
@@ -223,7 +269,8 @@ namespace STEMApp.Application.Services
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(ClaimTypes.Name, user.FullName),
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
             };
 
             var token = new JwtSecurityToken(
@@ -236,16 +283,5 @@ namespace STEMApp.Application.Services
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        private static string HashPassword(string password)
-        {
-            using var sha = SHA256.Create();
-            var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(password + "STEM_SALT_2026"));
-            return Convert.ToBase64String(bytes);
-        }
-
-        private static bool VerifyPassword(string password, string hash)
-        {
-            return HashPassword(password) == hash;
-        }
     }
 }

@@ -184,5 +184,61 @@ namespace STEMApp.Application.Services
                 OriginalProjectId = p.OriginalProjectId
             };
         }
+
+        public async Task<ProjectDetailDto> AdminCreateAsync(AdminCreateProjectRequest request)
+        {
+            var student = await _uow.Users.GetByIdAsync(request.StudentId)
+                ?? throw new KeyNotFoundException("Student account not found.");
+            if (student.Role != Core.Enums.UserRole.Student)
+                throw new InvalidOperationException("Projects can only be assigned to student accounts.");
+
+            var project = new Project
+            {
+                UserId = request.StudentId,
+                KitId = request.KitId,
+                BuildingModelId = request.BuildingModelId,
+                Title = request.Title,
+                Description = request.Description,
+                Mode = request.Mode,
+                BlocksJson = request.BlocksJson,
+                Bytecode = request.Bytecode,
+                ThumbnailUrl = request.ThumbnailUrl,
+                IsPublic = request.IsPublic
+            };
+
+            await _uow.Projects.AddAsync(project);
+            await _uow.SaveChangesAsync();
+
+            return await MapToDetailDto(project);
+        }
+
+        public async Task<ProjectDetailDto?> AdminUpdateAsync(Guid projectId, AdminUpdateProjectRequest request)
+        {
+            var project = await _uow.Projects.GetByIdAsync(projectId);
+            if (project == null) return null;
+
+            if (request.Title != null) project.Title = request.Title;
+            if (request.Description != null) project.Description = request.Description;
+            if (request.BlocksJson != null) project.BlocksJson = request.BlocksJson;
+            if (request.Bytecode != null) project.Bytecode = request.Bytecode;
+            if (request.ThumbnailUrl != null) project.ThumbnailUrl = request.ThumbnailUrl;
+            if (request.IsPublic.HasValue) project.IsPublic = request.IsPublic.Value;
+
+            project.UpdatedAt = DateTime.UtcNow;
+            await _uow.Projects.UpdateAsync(project);
+            await _uow.SaveChangesAsync();
+
+            return await MapToDetailDto(project);
+        }
+
+        public async Task<bool> AdminDeleteAsync(Guid projectId)
+        {
+            var project = await _uow.Projects.GetByIdAsync(projectId);
+            if (project == null) return false;
+
+            await _uow.Projects.DeleteAsync(project);
+            await _uow.SaveChangesAsync();
+            return true;
+        }
     }
 }

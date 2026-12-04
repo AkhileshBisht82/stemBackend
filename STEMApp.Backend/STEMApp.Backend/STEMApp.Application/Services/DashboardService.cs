@@ -17,19 +17,22 @@ namespace STEMApp.Application.Services
         private readonly IProgressService _progressService;
         private readonly IProjectService _projectService;
         private readonly IKitService _kitService;
+        private readonly ICourseService _courseService;
 
         public DashboardService(
             IUnitOfWork uow,
             IAuthService authService,
             IProgressService progressService,
             IProjectService projectService,
-            IKitService kitService)
+            IKitService kitService,
+            ICourseService courseService)
         {
             _uow = uow;
             _authService = authService;
             _progressService = progressService;
             _projectService = projectService;
             _kitService = kitService;
+            _courseService = courseService;
         }
 
         public async Task<StudentDashboardDto> GetStudentDashboardAsync(Guid studentId)
@@ -40,13 +43,53 @@ namespace STEMApp.Application.Services
                 Stats = await _progressService.GetUserStatsAsync(studentId),
                 RecentProgress = await GetRecentProgressAsync(studentId),
                 Projects = await _projectService.GetUserProjectsAsync(studentId),
-                Kits = await _kitService.GetUserKitsAsync(studentId)
+                Kits = await _kitService.GetUserKitsAsync(studentId),
+                Courses = await _courseService.GetAccessibleCoursesForStudentAsync(studentId)
             };
+        }
+
+        public async Task<StudentDashboardDto> GetStudentDashboardAsync(Guid requesterId, Guid studentId)
+        {
+            var requester = await _uow.Users.GetByIdAsync(requesterId)
+                ?? throw new KeyNotFoundException("Requesting account not found.");
+
+            var student = await _uow.Users.GetByIdAsync(studentId);
+            if (student == null || student.Role != UserRole.Student)
+                throw new KeyNotFoundException("Student account not found.");
+
+            var isAuthorized = requesterId == studentId;
+
+            if (!isAuthorized && requester.Role == UserRole.Parent)
+                isAuthorized = student.ParentId == requesterId;
+
+            if (!isAuthorized && requester.Role == UserRole.Teacher)
+            {
+                isAuthorized = student.TeacherId == requesterId;
+                if (!isAuthorized)
+                {
+                    var classrooms = await _uow.Classrooms.FindAsync(classroom => classroom.TeacherId == requesterId);
+                    foreach (var classroom in classrooms)
+                    {
+                        var memberships = await _uow.ClassroomStudents.FindAsync(item =>
+                            item.ClassroomId == classroom.Id && item.StudentId == studentId);
+                        if (memberships.Count > 0)
+                        {
+                            isAuthorized = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!isAuthorized)
+                throw new UnauthorizedAccessException("You are not authorized to view this student's dashboard.");
+
+            return await GetStudentDashboardAsync(studentId);
         }
 
         public async Task<ParentDashboardDto> GetParentDashboardAsync(Guid parentId)
         {
-            var children = await _uow.Users.FindAsync(user => user.ParentId == parentId && user.Role == UserRole.Kid);
+            var children = await _uow.Users.FindAsync(user => user.ParentId == parentId && user.Role == UserRole.Student);
             var summaries = new List<StudentDashboardSummaryDto>();
             foreach (var child in children.OrderBy(user => user.FullName))
                 summaries.Add(await GetStudentSummaryAsync(child));
@@ -67,7 +110,7 @@ namespace STEMApp.Application.Services
                 foreach (var membership in memberships)
                 {
                     var student = await _uow.Users.GetByIdAsync(membership.StudentId);
-                    if (student == null || student.Role != UserRole.Kid)
+                    if (student == null || student.Role != UserRole.Student)
                         continue;
 
                     var summary = await GetStudentSummaryAsync(student);
@@ -113,7 +156,7 @@ namespace STEMApp.Application.Services
 
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
             var users = await _uow.Users.FindAsync(user => user.Email.ToLower() == normalizedEmail);
-            var student = users.FirstOrDefault(user => user.Role == UserRole.Kid)
+            var student = users.FirstOrDefault(user => user.Role == UserRole.Student)
                 ?? throw new KeyNotFoundException("Student account not found.");
 
             var existing = await _uow.ClassroomStudents.FindAsync(item =>
@@ -141,7 +184,7 @@ namespace STEMApp.Application.Services
         {
             var student = await _uow.Users.GetByIdAsync(studentId)
                 ?? throw new KeyNotFoundException("Student account not found.");
-            if (student.Role != UserRole.Kid)
+            if (student.Role != UserRole.Student)
                 throw new InvalidOperationException("Only student accounts can link a parent.");
 
             var parent = await _uow.Users.GetByIdAsync(request.ParentId)
@@ -154,6 +197,28 @@ namespace STEMApp.Application.Services
             student.ParentId = parent.Id;
             student.ParentalConsentGiven = true;
             await _uow.Users.UpdateAsync(student);
+
+            var existingRelationships = await _uow.ParentStudentRelationships.FindAsync(
+                r => r.ParentUserId == parent.Id && r.StudentUserId == student.Id);
+            var relationship = existingRelationships.FirstOrDefault();
+            if (relationship == null)
+            {
+                await _uow.ParentStudentRelationships.AddAsync(new ParentStudentRelationship
+                {
+                    ParentUserId = parent.Id,
+                    StudentUserId = student.Id,
+                    Status = RelationshipStatus.Active,
+                    RequestedAt = DateTime.UtcNow,
+                    RespondedAt = DateTime.UtcNow
+                });
+            }
+            else if (relationship.Status != RelationshipStatus.Active)
+            {
+                relationship.Status = RelationshipStatus.Active;
+                relationship.RespondedAt = DateTime.UtcNow;
+                await _uow.ParentStudentRelationships.UpdateAsync(relationship);
+            }
+
             await _uow.SaveChangesAsync();
         }
 
