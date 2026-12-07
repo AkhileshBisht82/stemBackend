@@ -264,6 +264,13 @@ namespace STEMApp.Infrastructure.Data
                     .HasForeignKey(relationship => relationship.StudentUserId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
+            modelBuilder.Entity<Course>(entity =>
+            {
+                entity.Property(c => c.ActivationCode).HasMaxLength(50);
+                entity.HasIndex(c => c.ActivationCode)
+                    .IsUnique()
+                    .HasFilter("[ActivationCode] IS NOT NULL");   // SQL Server: allows many nulls
+            });
         }
     }
 }

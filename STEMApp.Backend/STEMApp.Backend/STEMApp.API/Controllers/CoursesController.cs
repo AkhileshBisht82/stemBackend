@@ -26,9 +26,9 @@ namespace STEMApp.API.Controllers
         /// </summary>
         [HttpGet]
         [ProducesResponseType(typeof(IReadOnlyList<CourseDto>), 200)]
-        public async Task<IActionResult> GetAll([FromQuery] Guid? kitId = null)
+        public async Task<IActionResult> GetAll([FromQuery] Guid? courseId)
         {
-            var courses = await _courseService.GetCoursesAsync(kitId);
+            var courses = await _courseService.GetCoursesAsync(courseId);
             return Ok(courses);
         }
 

@@ -347,7 +347,8 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ActivationCode")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Category")
                         .IsRequired()
@@ -395,6 +396,10 @@ namespace STEMApp.Infrastructure.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivationCode")
+                        .IsUnique()
+                        .HasFilter("[ActivationCode] IS NOT NULL");
 
                     b.HasIndex("KitId");
 
