@@ -43,6 +43,8 @@ namespace STEMApp.Infrastructure.Data
         public DbSet<Invitation> Invitations => Set<Invitation>();
         public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+        public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<Enrollment> Enrollments => Set<Enrollment>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -58,6 +60,11 @@ namespace STEMApp.Infrastructure.Data
             modelBuilder.ApplyConfiguration(new InvitationConfiguration(_currentTenant));
             modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
             modelBuilder.ApplyConfiguration(new AuditLogConfiguration());
+            modelBuilder.Entity<Payment>().Property(p => p.Amount).HasPrecision(18, 2);
+            modelBuilder.Entity<Payment>().HasIndex(p => p.GatewayOrderId).IsUnique();
+            modelBuilder.Entity<Enrollment>().HasIndex(e => new { e.StudentId, e.CourseId }).IsUnique();
+            modelBuilder.Entity<Course>().Property(c => c.Price).HasPrecision(18, 2);
+            modelBuilder.Entity<Course>().Property(c => c.IsPublished).HasDefaultValue(true);
 
             modelBuilder.Entity<User>(entity =>
             {
@@ -264,6 +271,17 @@ namespace STEMApp.Infrastructure.Data
                     .HasForeignKey(relationship => relationship.StudentUserId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
+            modelBuilder.Entity<Course>(entity =>
+            {
+                entity.Property(c => c.ActivationCode).HasMaxLength(50);
+                entity.HasIndex(c => c.ActivationCode)
+                    .IsUnique()
+                    .HasFilter("[ActivationCode] IS NOT NULL");   // SQL Server: allows many nulls
+            });
+            modelBuilder.Entity<Payment>().Property(p => p.Amount).HasPrecision(18, 2);
+            modelBuilder.Entity<Payment>().HasIndex(p => p.GatewayOrderId).IsUnique();
+            modelBuilder.Entity<Enrollment>().HasIndex(e => new { e.StudentId, e.CourseId }).IsUnique();
+
         }
     }
 }

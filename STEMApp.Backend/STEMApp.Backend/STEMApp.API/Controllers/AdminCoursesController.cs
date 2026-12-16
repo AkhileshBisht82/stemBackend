@@ -11,7 +11,7 @@ namespace STEMApp.API.Controllers
 {
     [ApiController]
     [Route("api/admin/courses")]
-    [Authorize(Roles = nameof(UserRole.Admin))]
+    [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
     [Produces("application/json")]
     public sealed class AdminCoursesController : ControllerBase
     {
@@ -23,6 +23,7 @@ namespace STEMApp.API.Controllers
         }
 
         [HttpPost]
+      
         [ProducesResponseType(typeof(CourseDto), 201)]
         public async Task<IActionResult> CreateCourse([FromBody] CreateCourseRequest request)
         {

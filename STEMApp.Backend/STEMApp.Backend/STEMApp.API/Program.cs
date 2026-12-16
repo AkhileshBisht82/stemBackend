@@ -1,13 +1,15 @@
-using System.Security.Claims;
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using STEMApp.API;
+using STEMApp.Application.Interfaces;
+using STEMApp.Application.Services;
 using STEMApp.Core.Interfaces;
 using STEMApp.Infrastructure.Data;
 using STEMApp.Infrastructure.DependencyInjection;
+using System.Security.Claims;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -87,6 +89,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddScoped<ITeacherService, TeacherService>();
+builder.Services.AddScoped<IStudentService, StudentService>();
+builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection("Payments"));
+
+if (builder.Configuration["Payments:Provider"] == "Razorpay")
+    builder.Services.AddHttpClient<IPaymentGateway, RazorpayGateway>();
+else
+    builder.Services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
+
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 
 // Infrastructure + Application services
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());

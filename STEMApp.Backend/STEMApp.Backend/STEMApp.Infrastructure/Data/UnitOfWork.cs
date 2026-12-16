@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using STEMApp.Core.Entities;
@@ -30,6 +31,8 @@ namespace STEMApp.Infrastructure.Data
             CourseReviews = new EfRepository<CourseReview>(dbContext);
             Schools = new EfRepository<School>(dbContext);
             TeacherStudentAssignments = new EfRepository<TeacherStudentAssignment>(dbContext);
+            Payments = new EfRepository<Payment>(dbContext);
+            Enrollments = new EfRepository<Enrollment>(dbContext);
         }
 
         public IRepository<User> Users { get; }
@@ -50,6 +53,8 @@ namespace STEMApp.Infrastructure.Data
         public IRepository<CourseReview> CourseReviews { get; }
         public IRepository<School> Schools { get; }
         public IRepository<TeacherStudentAssignment> TeacherStudentAssignments { get; }
+        public IRepository<Payment> Payments { get; }
+        public IRepository<Enrollment> Enrollments { get; }
 
         public Task<int> SaveChangesAsync()
         {

@@ -18,7 +18,9 @@ namespace STEMApp.Core.Entities
         public string? ActivationCode { get; set; } // code printed on kit card
         public bool IsFree { get; set; } = false;
         public bool IsActive { get; set; } = true;
+        public bool IsPublished { get; set; } = true;
         public int SortOrder { get; set; }
+        public decimal Price { get; set; }
 
         // Navigation
         public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();

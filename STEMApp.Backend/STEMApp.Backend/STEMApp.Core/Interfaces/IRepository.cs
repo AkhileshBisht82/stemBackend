@@ -17,5 +17,6 @@ namespace STEMApp.Core.Interfaces
         Task DeleteAsync(T entity);
         Task<bool> ExistsAsync(Guid id);
         Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
+     
     }
 }

@@ -40,6 +40,7 @@ namespace STEMApp.Infrastructure.DependencyInjection
             services.AddScoped<IParentRelationshipService, ParentRelationshipService>();
             services.AddScoped<IAdminService, AdminService>();
             services.AddScoped<ISchoolService, SchoolService>();
+            services.AddScoped<ITeacherService, TeacherService>();
 
             return services;
         }

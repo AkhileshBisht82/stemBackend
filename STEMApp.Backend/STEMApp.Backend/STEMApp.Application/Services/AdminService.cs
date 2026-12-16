@@ -71,6 +71,7 @@ namespace STEMApp.Application.Services
                 user.Role == UserRole.Student && user.SchoolName == normalizedSchoolName);
             return students.OrderBy(user => user.FullName).Select(ToDto).ToArray();
         }
+       
 
         public async Task<IReadOnlyList<AdminUserDto>> GetTeachersBySchoolAsync(string schoolName, Guid actingAdminId)
         {
