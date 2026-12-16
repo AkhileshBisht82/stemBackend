@@ -1,11 +1,12 @@
+using STEMApp.Application.DTOs;
+using STEMApp.Application.Interfaces;
+using STEMApp.Core.Entities;
+using STEMApp.Core.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
-using STEMApp.Application.DTOs;
-using STEMApp.Application.Interfaces;
-using STEMApp.Core.Interfaces;
 using System.Security.Cryptography;
+using System.Threading.Tasks;
 
 namespace STEMApp.Application.Services
 {
@@ -18,13 +19,14 @@ namespace STEMApp.Application.Services
             _uow = uow;
         }
 
-        public async Task<IReadOnlyList<CourseDto>> GetCoursesAsync(Guid? courseId = null)
+        public async Task<IReadOnlyList<CourseDto>> GetCoursesAsync()
         {
-            var courses = courseId.HasValue
-                ? await _uow.Courses.FindAsync(c => c.IsActive && c.Id == courseId)
-                : await _uow.Courses.FindAsync(c => c.IsActive);
+            var courses = await _uow.Courses.FindAsync(c => true);
 
-            return courses.OrderBy(c => c.SortOrder).Select(MapToDto).ToList();
+            return courses
+                .OrderBy(c => c.SortOrder)
+                .Select(MapToDto)
+                .ToList();
         }
 
         public async Task<CourseDetailDto?> GetCourseDetailAsync(Guid courseId)
@@ -59,25 +61,40 @@ namespace STEMApp.Application.Services
                 EstimatedHours = dto.EstimatedHours,
                 CoverImageUrl = dto.CoverImageUrl,
                 IsFree = dto.IsFree,
-                Lessons = lessonDtos
+                IsActive = dto.IsActive,
+                Lessons = lessonDtos,
+                Price = dto.Price
             };
         }
 
         public async Task<bool> RedeemCourseAsync(Guid userId, RedeemCourseRequest request)
         {
-            var code = request.ActivationCode.Trim().ToUpper();
-            var courses = await _uow.Courses.FindAsync(c =>
-                c.IsActive && c.ActivationCode != null &&
-                c.ActivationCode.ToUpper() == code);
+            if (string.IsNullOrWhiteSpace(request.ActivationCode))
+                throw new InvalidOperationException("Activation code is required.");
 
-            var course = courses.FirstOrDefault();
-            if (course == null)
-                throw new InvalidOperationException("Invalid course activation code.");
+            var code = request.ActivationCode.Trim().ToUpperInvariant();
 
-            // In a real system you would store UserCourse ownership.
-            // For now we just validate the code exists.
+            var course = (await _uow.Courses.FindAsync(c => c.ActivationCode == code && c.IsActive))
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("Invalid activation code.");
+
+            // ---- your snippet starts here ----
+            var alreadyEnrolled = (await _uow.Enrollments.FindAsync(
+                e => e.StudentId == userId && e.CourseId == course.Id && !e.IsDeleted)).Any();
+            if (alreadyEnrolled)
+                throw new InvalidOperationException("You have already unlocked this course.");
+
+            await _uow.Enrollments.AddAsync(new Enrollment
+            {
+                StudentId = userId,
+                CourseId = course.Id,
+                EnrolledAt = DateTime.UtcNow
+            });
+            await _uow.SaveChangesAsync();
+            // ---- your snippet ends here ----
+
             return true;
-        } 
+        }
 
         public async Task<IReadOnlyList<LessonDto>> GetLessonsByCourseAsync(Guid courseId)
         {
@@ -107,7 +124,9 @@ namespace STEMApp.Application.Services
             TotalLessons = c.TotalLessons,
             EstimatedHours = c.EstimatedHours,
             CoverImageUrl = c.CoverImageUrl,
-            IsFree = c.IsFree
+            IsFree = c.IsFree,
+            IsActive = c.IsActive,
+            Price =c.Price
         };
 
         //public async Task<CourseDto> CreateCourseAsync(CreateCourseRequest request)
@@ -208,6 +227,7 @@ namespace STEMApp.Application.Services
             if (request.IsFree.HasValue) course.IsFree = request.IsFree.Value;
             if (request.IsActive.HasValue) course.IsActive = request.IsActive.Value;
             if (request.SortOrder.HasValue) course.SortOrder = request.SortOrder.Value;
+            if (request.Price.HasValue) course.Price = request.Price.Value;
 
             course.UpdatedAt = DateTime.UtcNow;
             await _uow.Courses.UpdateAsync(course);

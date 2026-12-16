@@ -17,6 +17,9 @@ namespace STEMApp.Application.DTOs
         public int EstimatedHours { get; set; }
         public string? CoverImageUrl { get; set; }
         public bool IsFree { get; set; }
+        public bool IsActive { get; set; }
+        [Range(0, 1_000_000)]
+        public decimal? Price { get; set; }
     }
 
     public class LessonDto
@@ -63,6 +66,8 @@ namespace STEMApp.Application.DTOs
         public bool IsFree { get; set; } = false;
         public bool IsActive { get; set; } = true;
         public int SortOrder { get; set; }
+        [Range(0, 1_000_000)]
+        public decimal? Price { get; set; }
     }
 
     public class UpdateCourseRequest
@@ -83,6 +88,8 @@ namespace STEMApp.Application.DTOs
         public bool? IsFree { get; set; }
         public bool? IsActive { get; set; }
         public int? SortOrder { get; set; }
+        [Range(0, 1_000_000)]
+        public decimal? Price { get; set; }
     }
 
     public class CreateLessonRequest

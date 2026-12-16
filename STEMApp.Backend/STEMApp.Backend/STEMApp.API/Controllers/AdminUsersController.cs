@@ -13,7 +13,7 @@ namespace STEMApp.API.Controllers
 {
     [ApiController]
     [Route("api/admin/users")]
-    [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
+    [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin,Teacher")]
     [Produces("application/json")]
     public sealed class AdminUsersController : ControllerBase
     {
@@ -51,6 +51,7 @@ namespace STEMApp.API.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+        
 
         [HttpGet("teachers/by-school")]
         [ProducesResponseType(typeof(IReadOnlyList<AdminUserDto>), 200)]

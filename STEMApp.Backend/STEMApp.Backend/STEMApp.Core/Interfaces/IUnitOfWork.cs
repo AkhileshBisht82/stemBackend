@@ -6,6 +6,7 @@ namespace STEMApp.Core.Interfaces
 {
     public interface IUnitOfWork : IDisposable
     {
+
         IRepository<User> Users { get; }
         IRepository<Kit> Kits { get; }
         IRepository<BuildingModel> BuildingModels { get; }
@@ -23,6 +24,8 @@ namespace STEMApp.Core.Interfaces
         IRepository<StudentCourseAccess> StudentCourseAccesses { get; }
         IRepository<CourseReview> CourseReviews { get; }
         IRepository<School> Schools { get; }
+        IRepository<Payment> Payments { get; }
+        IRepository<Enrollment> Enrollments { get; }
         IRepository<TeacherStudentAssignment> TeacherStudentAssignments { get; }
 
         Task<int> SaveChangesAsync();

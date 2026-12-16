@@ -38,7 +38,7 @@ namespace STEMApp.Application.Interfaces
 
     public interface ICourseService
     {
-        Task<IReadOnlyList<CourseDto>> GetCoursesAsync(Guid? courseId = null);
+        Task<IReadOnlyList<CourseDto>> GetCoursesAsync();
         Task<CourseDetailDto?> GetCourseDetailAsync(Guid courseId);
         Task<bool> RedeemCourseAsync(Guid userId, RedeemCourseRequest request);
         Task<IReadOnlyList<LessonDto>> GetLessonsByCourseAsync(Guid courseId);

@@ -48,7 +48,7 @@ namespace STEMApp.Application.DTOs
     }
 
     public class EnrollStudentRequest
-    {
+    { 
         [Required, EmailAddress]
         public string Email { get; set; } = string.Empty;
     }
