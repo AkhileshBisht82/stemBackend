@@ -31,6 +31,7 @@ namespace STEMApp.Application.Services
                 BlocksJson = request.BlocksJson,
                 Bytecode = request.Bytecode,
                 ThumbnailUrl = request.ThumbnailUrl,
+                CourseId = request.CourseId,
                 IsPublic = request.IsPublic
             };
 
@@ -52,6 +53,7 @@ namespace STEMApp.Application.Services
             if (request.Bytecode != null) project.Bytecode = request.Bytecode;
             if (request.ThumbnailUrl != null) project.ThumbnailUrl = request.ThumbnailUrl;
             if (request.IsPublic.HasValue) project.IsPublic = request.IsPublic.Value;
+            if(request.CourseId.HasValue) project.CourseId = request.CourseId.Value;
 
             project.UpdatedAt = DateTime.UtcNow;
             await _uow.Projects.UpdateAsync(project);
@@ -83,9 +85,11 @@ namespace STEMApp.Application.Services
             return await MapToDetailDto(project);
         }
 
-        public async Task<IReadOnlyList<ProjectDto>> GetUserProjectsAsync(Guid userId)
+        public async Task<IReadOnlyList<ProjectDto>> GetUserProjectsAsync(Guid userId, Guid? courseId = null)
         {
-            var projects = await _uow.Projects.FindAsync(p => p.UserId == userId);
+            var projects = await _uow.Projects.FindAsync(p =>
+                p.UserId == userId && (courseId == null || p.CourseId == courseId));
+
             var result = new List<ProjectDto>();
             foreach (var p in projects.OrderByDescending(p => p.CreatedAt))
             {
@@ -94,9 +98,11 @@ namespace STEMApp.Application.Services
             return result;
         }
 
-        public async Task<IReadOnlyList<ProjectDto>> GetPublicProjectsAsync(int page = 1, int pageSize = 20)
+        public async Task<IReadOnlyList<ProjectDto>> GetPublicProjectsAsync(int page = 1, int pageSize = 20, Guid? courseId = null)
         {
-            var projects = await _uow.Projects.FindAsync(p => p.IsPublic);
+            var projects = await _uow.Projects.FindAsync(p =>
+                p.IsPublic && (courseId == null || p.CourseId == courseId));
+
             var paged = projects.OrderByDescending(p => p.CreatedAt)
                                 .Skip((page - 1) * pageSize)
                                 .Take(pageSize);
@@ -129,7 +135,8 @@ namespace STEMApp.Application.Services
                 Bytecode = original.Bytecode,
                 ThumbnailUrl = original.ThumbnailUrl,
                 IsPublic = false,
-                OriginalProjectId = original.Id
+                OriginalProjectId = original.Id,
+                CourseId = original.CourseId
             };
 
             original.RemixCount++;
@@ -156,7 +163,8 @@ namespace STEMApp.Application.Services
                 LikeCount = p.LikeCount,
                 RemixCount = p.RemixCount,
                 CreatedAt = p.CreatedAt,
-                UpdatedAt = p.UpdatedAt
+                UpdatedAt = p.UpdatedAt,
+                CourseId = p.CourseId
             };
         }
 
@@ -181,11 +189,12 @@ namespace STEMApp.Application.Services
                 Bytecode = p.Bytecode,
                 KitId = p.KitId,
                 BuildingModelId = p.BuildingModelId,
-                OriginalProjectId = p.OriginalProjectId
+                OriginalProjectId = p.OriginalProjectId,
+                CourseId = p.CourseId
             };
         }
 
-        public async Task<ProjectDetailDto> AdminCreateAsync(AdminCreateProjectRequest request)
+        public async Task<ProjectDetailDto> AdminCreateAsync(AdminCreateProjectRequest request, Guid? courseId = null)
         {
             var student = await _uow.Users.GetByIdAsync(request.StudentId)
                 ?? throw new KeyNotFoundException("Student account not found.");
@@ -203,7 +212,8 @@ namespace STEMApp.Application.Services
                 BlocksJson = request.BlocksJson,
                 Bytecode = request.Bytecode,
                 ThumbnailUrl = request.ThumbnailUrl,
-                IsPublic = request.IsPublic
+                IsPublic = request.IsPublic,
+                CourseId = courseId ?? request.CourseId?? throw new InvalidOperationException("CourseId is required."),
             };
 
             await _uow.Projects.AddAsync(project);
@@ -211,9 +221,22 @@ namespace STEMApp.Application.Services
 
             return await MapToDetailDto(project);
         }
+        public async Task<IReadOnlyList<ProjectDto>> GetByCourseIdAsync(Guid courseId, Guid currentUserId)
+        {
+            var projects = await _uow.Projects.FindAsync(p =>
+                p.CourseId == courseId && (p.IsPublic || p.UserId == currentUserId));
+
+            var result = new List<ProjectDto>();
+            foreach (var p in projects.OrderByDescending(p => p.CreatedAt))
+            {
+                result.Add(await MapToDto(p));
+            }
+            return result;
+        }
 
         public async Task<ProjectDetailDto?> AdminUpdateAsync(Guid projectId, AdminUpdateProjectRequest request)
         {
+
             var project = await _uow.Projects.GetByIdAsync(projectId);
             if (project == null) return null;
 
@@ -223,6 +246,7 @@ namespace STEMApp.Application.Services
             if (request.Bytecode != null) project.Bytecode = request.Bytecode;
             if (request.ThumbnailUrl != null) project.ThumbnailUrl = request.ThumbnailUrl;
             if (request.IsPublic.HasValue) project.IsPublic = request.IsPublic.Value;
+            if (request.CourseId.HasValue) project.CourseId = request.CourseId.Value;
 
             project.UpdatedAt = DateTime.UtcNow;
             await _uow.Projects.UpdateAsync(project);
@@ -231,10 +255,11 @@ namespace STEMApp.Application.Services
             return await MapToDetailDto(project);
         }
 
-        public async Task<bool> AdminDeleteAsync(Guid projectId)
+        public async Task<bool> AdminDeleteAsync(Guid projectId, Guid? courseId = null)
         {
             var project = await _uow.Projects.GetByIdAsync(projectId);
             if (project == null) return false;
+            if (courseId.HasValue && project.CourseId != courseId) return false;
 
             await _uow.Projects.DeleteAsync(project);
             await _uow.SaveChangesAsync();

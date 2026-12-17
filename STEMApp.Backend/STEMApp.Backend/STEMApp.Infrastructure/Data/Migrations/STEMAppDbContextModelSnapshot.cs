@@ -86,6 +86,45 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.ToTable("AdminUsers", "identity");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.Assignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("MaxScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("Assignments");
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -944,6 +983,9 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Property<string>("Bytecode")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1473,6 +1515,17 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("Organization");
                 });
 
+            modelBuilder.Entity("STEMApp.Core.Entities.Assignment", b =>
+                {
+                    b.HasOne("STEMApp.Core.Entities.Lesson", "Lesson")
+                        .WithMany("Assignments")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+                });
+
             modelBuilder.Entity("STEMApp.Core.Entities.BadgeEarned", b =>
                 {
                     b.HasOne("STEMApp.Core.Entities.Badge", "Badge")
@@ -1879,6 +1932,11 @@ namespace STEMApp.Infrastructure.Data.Migrations
                     b.Navigation("Models");
 
                     b.Navigation("UserKits");
+                });
+
+            modelBuilder.Entity("STEMApp.Core.Entities.Lesson", b =>
+                {
+                    b.Navigation("Assignments");
                 });
 
             modelBuilder.Entity("STEMApp.Core.Entities.Organization", b =>

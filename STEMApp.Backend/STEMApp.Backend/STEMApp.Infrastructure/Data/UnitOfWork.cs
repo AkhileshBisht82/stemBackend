@@ -33,6 +33,7 @@ namespace STEMApp.Infrastructure.Data
             TeacherStudentAssignments = new EfRepository<TeacherStudentAssignment>(dbContext);
             Payments = new EfRepository<Payment>(dbContext);
             Enrollments = new EfRepository<Enrollment>(dbContext);
+            Assignments = new EfRepository<Assignment>(dbContext);
         }
 
         public IRepository<User> Users { get; }
@@ -55,6 +56,7 @@ namespace STEMApp.Infrastructure.Data
         public IRepository<TeacherStudentAssignment> TeacherStudentAssignments { get; }
         public IRepository<Payment> Payments { get; }
         public IRepository<Enrollment> Enrollments { get; }
+        public IRepository<Assignment> Assignments { get; }
 
         public Task<int> SaveChangesAsync()
         {

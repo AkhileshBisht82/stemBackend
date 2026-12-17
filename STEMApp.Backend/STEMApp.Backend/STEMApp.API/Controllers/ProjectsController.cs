@@ -101,6 +101,15 @@ namespace STEMApp.API.Controllers
             return Ok(projects);
         }
 
+        [Authorize]
+        [HttpGet("course/{courseId:guid}")]
+        public async Task<IActionResult> GetByCourse(Guid courseId)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var projects = await _projectService.GetByCourseIdAsync(courseId, userId);
+            return Ok(projects);
+        }
+
         /// <summary>
         /// Remix (copy) a public project
         /// </summary>

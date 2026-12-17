@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using STEMApp.API;
+using STEMApp.Application.DTOs;
 using STEMApp.Application.Interfaces;
 using STEMApp.Application.Services;
 using STEMApp.Core.Interfaces;
@@ -91,6 +92,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<ITeacherService, TeacherService>();
 builder.Services.AddScoped<IStudentService, StudentService>();
+builder.Services.AddScoped<IAssignmentService, AssignmentService>();
 builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection("Payments"));
 
 if (builder.Configuration["Payments:Provider"] == "Razorpay")
@@ -111,6 +113,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.UseStaticFiles();
 
 // Apply database migrations at startup; seed sample data only in Development.
 using (var scope = app.Services.CreateScope())

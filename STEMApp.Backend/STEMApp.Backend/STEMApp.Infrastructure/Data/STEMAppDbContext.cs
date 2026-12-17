@@ -45,6 +45,7 @@ namespace STEMApp.Infrastructure.Data
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+        public DbSet<Assignment> Assignments => Set<Assignment>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -281,6 +282,14 @@ namespace STEMApp.Infrastructure.Data
             modelBuilder.Entity<Payment>().Property(p => p.Amount).HasPrecision(18, 2);
             modelBuilder.Entity<Payment>().HasIndex(p => p.GatewayOrderId).IsUnique();
             modelBuilder.Entity<Enrollment>().HasIndex(e => new { e.StudentId, e.CourseId }).IsUnique();
+            modelBuilder.Entity<Assignment>(e =>
+            {
+                e.Property(a => a.Title).IsRequired().HasMaxLength(200);
+                e.HasOne(a => a.Lesson)
+                 .WithMany(l => l.Assignments)
+                 .HasForeignKey(a => a.LessonId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
 
         }
     }

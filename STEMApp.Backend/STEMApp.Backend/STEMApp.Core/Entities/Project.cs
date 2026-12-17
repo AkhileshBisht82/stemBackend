@@ -24,6 +24,7 @@ namespace STEMApp.Core.Entities
         public bool IsFeatured { get; set; } = false;
         public int LikeCount { get; set; } = 0;
         public int RemixCount { get; set; } = 0;
+        public Guid? CourseId { get; set; }
         public Guid? OriginalProjectId { get; set; } // for remixes
     }
 }

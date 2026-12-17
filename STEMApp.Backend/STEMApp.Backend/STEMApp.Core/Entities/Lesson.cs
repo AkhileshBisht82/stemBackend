@@ -14,5 +14,7 @@ namespace STEMApp.Core.Entities
         public string? ContentMarkdown { get; set; }
         public string? ChallengeJson { get; set; } // optional interactive challenge
         public bool IsPreview { get; set; } = false;
+        public ICollection<Assignment> Assignments { get; set; } = new List<Assignment>();
     }
+
 }

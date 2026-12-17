@@ -17,6 +17,8 @@ namespace STEMApp.Application.DTOs
         [Required]
         public string BlocksJson { get; set; } = string.Empty;
 
+        public Guid? CourseId { get; set; }
+
         public string? Bytecode { get; set; }
         public string? ThumbnailUrl { get; set; }
         public bool IsPublic { get; set; } = false;
@@ -31,6 +33,7 @@ namespace STEMApp.Application.DTOs
         public string? Bytecode { get; set; }
         public string? ThumbnailUrl { get; set; }
         public bool? IsPublic { get; set; }
+        public Guid? CourseId { get; set; }
     }
 
     public class AdminCreateProjectRequest
@@ -49,6 +52,7 @@ namespace STEMApp.Application.DTOs
         public string? Bytecode { get; set; }
         public string? ThumbnailUrl { get; set; }
         public bool IsPublic { get; set; } = false;
+        public Guid? CourseId { get; set; }
     }
 
     public class AdminUpdateProjectRequest
@@ -60,6 +64,8 @@ namespace STEMApp.Application.DTOs
         public string? Bytecode { get; set; }
         public string? ThumbnailUrl { get; set; }
         public bool? IsPublic { get; set; }
+
+        public Guid? CourseId { get; set; }
     }
 
     public class ProjectDto
@@ -76,6 +82,7 @@ namespace STEMApp.Application.DTOs
         public int RemixCount { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
+        public Guid? CourseId { get; set; }
     }
 
     public class ProjectDetailDto : ProjectDto
@@ -85,5 +92,6 @@ namespace STEMApp.Application.DTOs
         public Guid? KitId { get; set; }
         public Guid? BuildingModelId { get; set; }
         public Guid? OriginalProjectId { get; set; }
+        public Guid? CourseId { get; set; }
     }
 }

@@ -26,6 +26,7 @@ namespace STEMApp.Core.Interfaces
         IRepository<School> Schools { get; }
         IRepository<Payment> Payments { get; }
         IRepository<Enrollment> Enrollments { get; }
+        IRepository<Assignment> Assignments { get; }
         IRepository<TeacherStudentAssignment> TeacherStudentAssignments { get; }
 
         Task<int> SaveChangesAsync();
