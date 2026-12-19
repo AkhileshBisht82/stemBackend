@@ -13,7 +13,7 @@ namespace STEMApp.API.Controllers
 {
     [ApiController]
     [Route("api/admin/users")]
-    [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin,Teacher")]
+    [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin,Teacher,Student")]
     [Produces("application/json")]
     public sealed class AdminUsersController : ControllerBase
     {
@@ -71,22 +71,6 @@ namespace STEMApp.API.Controllers
             }
         }
 
-        //[HttpGet("{userId:guid}")]
-        //[Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
-        ////[ProducesResponseType(typeof(AdminUserDto), 200)]
-        ////[ProducesResponseType(404)]
-        //public async Task<IActionResult> GetUser()
-        //{
-        //    try
-        //    {
-        //        var user = await _adminService.GetUserAsync( GetUserId(),GetUserRole());
-        //        return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //}
 
         [HttpPut("{userId:guid}")]
         [ProducesResponseType(typeof(AdminUserDto), 200)]
@@ -160,14 +144,15 @@ namespace STEMApp.API.Controllers
             }
         }
 
-       
+        [Authorize(Roles = "Admin")]
+        [HttpGet("by-role/{student}")]
         private Guid GetUserId()
         {
             var claim = User.FindFirst(ClaimTypes.NameIdentifier) ?? User.FindFirst("sub");
             return Guid.Parse(claim!.Value);
         }
         //--------------------------------------------------------------------------------------------------//
-        [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin")]
+        [Authorize(Roles = "Admin,SchoolAdmin,CourseAdmin,SuperAdmin,Teacher,Student")]
         [HttpGet("by-role/{role}")]
         public async Task<IActionResult> GetByRole(UserRole role)
         {

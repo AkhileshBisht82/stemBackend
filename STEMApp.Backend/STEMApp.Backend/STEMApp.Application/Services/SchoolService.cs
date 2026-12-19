@@ -337,7 +337,8 @@ namespace STEMApp.Application.Services
                 Role = UserRole.Teacher,
                 SchoolId = school.Id,
                 SchoolName = school.Name,
-                IsEmailVerified = false,
+                IsEmailVerified = true,
+               // IsEmailVerified = false, change it when you want to implement it
                 CreatedAt = DateTime.UtcNow
             };
 
